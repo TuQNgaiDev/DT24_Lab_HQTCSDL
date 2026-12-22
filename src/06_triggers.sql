@@ -3,8 +3,39 @@
 -- Đầu vào: Các bảng từ 01_schema.sql. Cài 3 trigger bảng trước 2 event trigger.
 -- Mỗi tác giả đặt dòng "-- Tac gia: <họ tên>" ngay trên CREATE của mình.
 
--- TODO (Hậu): trg_kiem_tra_cap_thiet_bi, BEFORE INSERT trên loans.
--- Kiểm tra thiết bị đang sử dụng và phối hợp với ràng buộc ở tệp 01 (R1).
+-- Tac gia: Hậu
+CREATE OR REPLACE FUNCTION trg_kiem_tra_cap_thiet_bi_fn()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_tinh_trang equipment.tinh_trang%TYPE;
+BEGIN
+    SELECT e.tinh_trang
+      INTO v_tinh_trang
+      FROM equipment AS e
+     WHERE e.ma_thiet_bi = NEW.ma_thiet_bi;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Không tìm thấy thiết bị %', NEW.ma_thiet_bi
+            USING ERRCODE = '23503';
+    END IF;
+
+    IF v_tinh_trang <> 'dang_su_dung' THEN
+        RAISE EXCEPTION 'Thiết bị % không được phép cho mượn (tình trạng: %)',
+            NEW.ma_thiet_bi, v_tinh_trang
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- Tac gia: Hậu
+CREATE TRIGGER trg_kiem_tra_cap_thiet_bi
+BEFORE INSERT ON loans
+FOR EACH ROW
+EXECUTE FUNCTION trg_kiem_tra_cap_thiet_bi_fn();
 
 -- TODO (Toàn): trg_bao_ve_phieu_muon, BEFORE UPDATE trên loans.
 -- Dùng OLD/NEW để chặn đổi thiết bị trên phiếu hoặc đảo trạng thái đã trả (R3).
