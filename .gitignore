@@ -1,0 +1,10 @@
+.DS_Store
+~$*
+/Tai_Lieu/*.docx
+.env
+.env.*
+!.env.example
+.pgpass
+*.backup
+*.dump
+/Nhom*_DT24.zip

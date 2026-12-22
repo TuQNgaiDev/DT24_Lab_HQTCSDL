@@ -1,0 +1,26 @@
+-- DT24 | Trigger nghiệp vụ và event trigger
+-- Phụ trách tích hợp: Tú. Viết hàm xử lý trước CREATE TRIGGER tương ứng.
+-- Đầu vào: Các bảng từ 01_schema.sql. Cài 3 trigger bảng trước 2 event trigger.
+-- Mỗi tác giả đặt dòng "-- Tac gia: <họ tên>" ngay trên CREATE của mình.
+
+-- TODO (Hậu): trg_kiem_tra_cap_thiet_bi, BEFORE INSERT trên loans.
+-- Kiểm tra thiết bị đang sử dụng và phối hợp với ràng buộc ở tệp 01 (R1).
+
+-- TODO (Toàn): trg_bao_ve_phieu_muon, BEFORE UPDATE trên loans.
+-- Dùng OLD/NEW để chặn đổi thiết bị trên phiếu hoặc đảo trạng thái đã trả (R3).
+
+-- TODO (Uy): trg_nhat_ky_xoa_phieu, AFTER DELETE trên loans.
+-- Ghi bản chụp OLD khi xóa phiếu đã trả và phát lỗi nếu phiếu còn mượn (R4).
+
+-- TODO (Uy): evt_ghi_nhat_ky_ddl tại ddl_command_end.
+-- Đọc pg_event_trigger_ddl_commands() và ghi thời điểm, người chạy,
+-- command tag, pha và định danh đối tượng khi có. Khi hàm không trả dòng
+-- chi tiết cho lệnh đang ghi, lưu tối thiểu TG_TAG (R5).
+
+-- TODO (Tú): evt_chan_drop_table tại sql_drop, lọc TAG 'DROP TABLE'.
+-- Kiểm tra giờ CSDL nằm trong [bat_dau, ket_thuc). Ngoài khung thì phát lỗi
+-- để hủy lệnh. Trong khung, lấy định danh đối tượng bằng
+-- pg_event_trigger_dropped_objects() để ghi nhật ký (R6).
+
+-- Bàn giao: 3 trigger bảng, 2 event trigger, các hàm xử lý tương ứng
+-- và ít nhất một ca hợp lệ cùng một ca vi phạm cho từng trigger.

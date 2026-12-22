@@ -1,0 +1,27 @@
+-- DT24 | Ca kiểm thử và kịch bản demo
+-- Phụ trách tổng hợp: Uy. Mỗi thành viên cung cấp ca cho phần mình.
+-- Đầu vào: 01_schema.sql đến 06_triggers.sql đã chạy xong trên CSDL thử.
+
+-- Mẫu ghi ca: Mã ca | Quy tắc R | Tác giả | Lệnh SQL | Kỳ vọng | Thực tế
+-- Mục tiêu: ≥ 22 ca cho 3 thủ tục, 3 hàm, 3 trigger bảng và 2 event trigger.
+-- Mỗi đối tượng có ít nhất một ca hợp lệ và một ca vi phạm.
+-- TODO (Hậu): Kiểm tra số dòng seed, cấp thiết bị hợp lệ và thiết bị ngừng dùng.
+-- TODO (Toàn): Kiểm tra 3 CALL và trigger cập nhật, gồm mượn thiết bị
+-- đang bận, gia hạn phiếu đã trả và trả thiết bị hai lần.
+-- TODO (Trang): Kiểm tra 3 hàm, đối chiếu truy vấn, view và kết quả refresh.
+-- TODO (Uy): Kiểm tra trigger xóa và event trigger ghi log. Dùng schema/bảng
+-- thử riêng để đối chiếu ít nhất 10 lệnh DDL thành công
+-- (đề xuất 4 CREATE TABLE, 4 ALTER TABLE và 2 DROP TABLE). Đếm câu lệnh,
+-- đối chiếu riêng từng câu với các dòng nhật ký mà nó sinh ra.
+-- TODO (Tú, Uy): Tạo cửa sổ bảo trì dựa trên giờ CSDL. Thử DROP TABLE
+-- trên drop_test_table trong giờ và ngoài giờ. Xác nhận bảng còn dữ liệu
+-- ở ca bị chặn.
+-- Thử DDL lỗi hoặc DDL rồi ROLLBACK để đối chiếu hành vi nhật ký.
+-- TODO (Uy): Bắt đúng lỗi dự kiến ở các ca vi phạm để chạy tiếp.
+-- Khi nhận lỗi khác hoặc kết quả sai kỳ vọng, báo thất bại.
+-- TODO (Uy): Lưu kết quả sao lưu và phục hồi theo README.md.
+-- TODO (Tú, Uy): Nộp bảng so sánh event trigger với trigger trên bảng
+-- trong mục trọng tâm của báo cáo. Dùng kết quả chạy thật để minh họa.
+
+-- Bàn giao: Kịch bản chạy lại được, kết quả thực tế và nhật ký DDL
+-- đối chiếu từng ca. Chỉ dùng các bảng thử cho kịch bản DROP.
