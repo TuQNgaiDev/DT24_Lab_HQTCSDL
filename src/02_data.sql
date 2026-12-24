@@ -49,4 +49,5 @@ CROSS JOIN LATERAL (
 -- TB02 đã ngừng sử dụng; TB03 đang bảo trì. TB08 là thiết bị hoạt động, rảnh.
 -- Phiếu 1..195 đã trả; phiếu 196..200 còn mở trên TB01, TB04..TB07.
 -- Hạn các phiếu mở sau ngày mượn 7 ngày.
--- Dùng các mã NM01, TB01, TB02 và TB04 khi kiểm tra trigger cấp thiết bị.
+-- Dùng các mã NM01, TB01 (đang bận - phiếu 196), TB02 (ngừng sử dụng) và TB08 (rảnh) khi kiểm tra trigger và thủ tục mượn–trả.
+-- Lưu ý cho Toàn/Trang: TB01 hiện đang bận ở phiếu 196; dùng TB08..TB25 để lập phiếu mới hoặc trả phiếu 196 trước khi mượn lại TB01.
