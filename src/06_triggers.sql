@@ -3,7 +3,7 @@
 -- Đầu vào: Các bảng từ 01_schema.sql. Cài 3 trigger bảng trước 2 event trigger.
 -- Mỗi tác giả đặt dòng "-- Tac gia: <họ tên>" ngay trên CREATE của mình.
 
--- Tac gia: Hậu
+-- Tac gia: Trung Hậu
 CREATE OR REPLACE FUNCTION trg_kiem_tra_cap_thiet_bi_fn()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -31,7 +31,7 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Hậu
+-- Tac gia: Trung Hậu
 CREATE TRIGGER trg_kiem_tra_cap_thiet_bi
 BEFORE INSERT ON loans
 FOR EACH ROW
