@@ -56,21 +56,45 @@ BEGIN
 END;
 $$;
 
--- H-R1-02: TB08 đang hoạt động và rảnh, thêm phiếu hợp lệ thành công.
--- Phiếu được đánh dấu đã trả ngay để không chiếm trạng thái máy sau ca thử.
+-- H-R1-02: TB08 đang hoạt động và rảnh, thêm phiếu đang mở (thoi_diem_tra IS NULL) thành công.
+-- Kiểm tra phiếu nối đúng người mượn/thiết bị rồi hoàn tác subtransaction để giữ nguyên dữ liệu
+-- mẫu và không tạo bản ghi rác trong loan_deletion_log khi có trigger AFTER DELETE.
 DO $$
 DECLARE
     v_ma_phieu bigint;
-    v_muon timestamptz := clock_timestamp() - interval '2 days';
+    v_ho_ten borrowers.ho_ten%TYPE;
+    v_ten_tb equipment.ten_thiet_bi%TYPE;
+    v_muon timestamptz := clock_timestamp();
 BEGIN
-    INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra, thoi_diem_tra, ghi_chu)
-    VALUES ('NM01', 'TB08', v_muon, v_muon + interval '1 day', v_muon + interval '1 day', 'Test H-R1-02')
-    RETURNING ma_phieu INTO v_ma_phieu;
-    IF NOT EXISTS (SELECT 1 FROM loans WHERE ma_phieu = v_ma_phieu AND ma_thiet_bi = 'TB08') THEN
-        RAISE EXCEPTION 'H-R1-02: phiếu hợp lệ không được lưu';
+    BEGIN
+        INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra, thoi_diem_tra, ghi_chu)
+        VALUES ('NM01', 'TB08', v_muon, v_muon + interval '3 days', NULL, 'Test H-R1-02')
+        RETURNING ma_phieu INTO v_ma_phieu;
+
+        SELECT b.ho_ten, e.ten_thiet_bi
+          INTO v_ho_ten, v_ten_tb
+          FROM loans l
+          JOIN borrowers b ON b.ma_nguoi_muon = l.ma_nguoi_muon
+          JOIN equipment e ON e.ma_thiet_bi = l.ma_thiet_bi
+         WHERE l.ma_phieu = v_ma_phieu
+           AND l.thoi_diem_tra IS NULL;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'H-R1-02 FAIL: phiếu hợp lệ không được lưu hoặc không nối đúng người/máy';
+        END IF;
+
+        RAISE EXCEPTION '__H_R1_02_ROLLBACK__' USING ERRCODE = 'P0001';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> '__H_R1_02_ROLLBACK__' THEN
+            RAISE;
+        END IF;
+    END;
+
+    IF EXISTS (SELECT 1 FROM loans WHERE ma_phieu = v_ma_phieu) THEN
+        RAISE EXCEPTION 'H-R1-02 FAIL: phiếu thử % chưa được hoàn tác', v_ma_phieu;
     END IF;
-    DELETE FROM loans WHERE ma_phieu = v_ma_phieu;
-    RAISE NOTICE 'H-R1-02 PASS: thiết bị TB08 được cấp; phiếu thử % đã dọn', v_ma_phieu;
+    RAISE NOTICE 'H-R1-02 PASS: thiết bị TB08 được cấp mở cho % (%), phiếu thử % đã hoàn tác sạch',
+        v_ho_ten, v_ten_tb, v_ma_phieu;
 END;
 $$;
 
@@ -117,6 +141,88 @@ BEGIN
         RAISE EXCEPTION 'H-R1-04 FAIL: số phiếu TB01 đổi từ % sang %', v_dem_truoc, v_dem_sau;
     END IF;
     RAISE NOTICE 'H-R1-04 PASS: TB01 đang bận bị từ chối (23505), số phiếu không đổi: %', v_dem_sau;
+END;
+$$;
+
+-- H-R1-05: TB03 đang bảo trì; trigger phải chặn trước khi ghi phiếu (23514).
+DO $$
+DECLARE
+    v_dem_truoc bigint;
+    v_dem_sau bigint;
+    v_muon timestamptz := clock_timestamp();
+BEGIN
+    SELECT count(*) INTO v_dem_truoc FROM loans WHERE ma_thiet_bi = 'TB03';
+    BEGIN
+        INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra)
+        VALUES ('NM01', 'TB03', v_muon, v_muon + interval '1 day');
+        RAISE EXCEPTION 'H-R1-05 FAIL: trigger đã cho mượn TB03 đang bảo trì';
+    EXCEPTION WHEN check_violation THEN
+        NULL; -- SQLSTATE 23514 là lỗi dự kiến từ trigger Hậu.
+    END;
+    SELECT count(*) INTO v_dem_sau FROM loans WHERE ma_thiet_bi = 'TB03';
+    IF v_dem_sau <> v_dem_truoc THEN
+        RAISE EXCEPTION 'H-R1-05 FAIL: số phiếu TB03 đổi từ % sang %', v_dem_truoc, v_dem_sau;
+    END IF;
+    RAISE NOTICE 'H-R1-05 PASS: TB03 bảo trì bị từ chối (23514), số phiếu không đổi: %', v_dem_sau;
+END;
+$$;
+
+-- H-R1-06: Thiết bị không tồn tại (TB99); trigger phát lỗi 23503 và không tạo phiếu.
+DO $$
+DECLARE
+    v_dem_truoc bigint;
+    v_dem_sau bigint;
+    v_muon timestamptz := clock_timestamp();
+BEGIN
+    SELECT count(*) INTO v_dem_truoc FROM loans;
+    BEGIN
+        INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra)
+        VALUES ('NM01', 'TB99', v_muon, v_muon + interval '1 day');
+        RAISE EXCEPTION 'H-R1-06 FAIL: cho mượn thiết bị không tồn tại TB99';
+    EXCEPTION WHEN foreign_key_violation THEN
+        NULL; -- SQLSTATE 23503 là lỗi dự kiến từ trigger Hậu.
+    END;
+    SELECT count(*) INTO v_dem_sau FROM loans;
+    IF v_dem_sau <> v_dem_truoc THEN
+        RAISE EXCEPTION 'H-R1-06 FAIL: tổng số phiếu đổi từ % sang %', v_dem_truoc, v_dem_sau;
+    END IF;
+    RAISE NOTICE 'H-R1-06 PASS: thiết bị TB99 không tồn tại bị từ chối (23503), tổng phiếu không đổi: %', v_dem_sau;
+END;
+$$;
+
+-- H-CK-01: Kiểm tra ràng buộc CHECK trên loans và maintenance_windows (01_schema.sql).
+DO $$
+DECLARE
+    v_muon timestamptz := clock_timestamp();
+BEGIN
+    -- han_tra <= thoi_diem_muon vi phạm ck_loans_han_tra
+    BEGIN
+        INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra)
+        VALUES ('NM01', 'TB08', v_muon, v_muon);
+        RAISE EXCEPTION 'H-CK-01 FAIL: không chặn han_tra <= thoi_diem_muon';
+    EXCEPTION WHEN check_violation THEN
+        NULL;
+    END;
+
+    -- thoi_diem_tra < thoi_diem_muon vi phạm ck_loans_thoi_diem_tra
+    BEGIN
+        INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra, thoi_diem_tra)
+        VALUES ('NM01', 'TB08', v_muon, v_muon + interval '1 day', v_muon - interval '1 hour');
+        RAISE EXCEPTION 'H-CK-01 FAIL: không chặn thoi_diem_tra < thoi_diem_muon';
+    EXCEPTION WHEN check_violation THEN
+        NULL;
+    END;
+
+    -- bat_dau >= ket_thuc vi phạm ck_maintenance_windows_thoi_gian
+    BEGIN
+        INSERT INTO maintenance_windows (bat_dau, ket_thuc, mo_ta)
+        VALUES (v_muon, v_muon, 'Cửa sổ sai');
+        RAISE EXCEPTION 'H-CK-01 FAIL: không chặn bat_dau >= ket_thuc';
+    EXCEPTION WHEN check_violation THEN
+        NULL;
+    END;
+
+    RAISE NOTICE 'H-CK-01 PASS: các ràng buộc CHECK trên loans và maintenance_windows hoạt động đúng (23514)';
 END;
 $$;
 
