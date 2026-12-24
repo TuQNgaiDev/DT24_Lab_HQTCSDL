@@ -119,3 +119,151 @@ BEGIN
     RAISE NOTICE 'H-R1-04 PASS: TB01 đang bận bị từ chối (23505), số phiếu không đổi: %', v_dem_sau;
 END;
 $$;
+
+-- ================================================================
+-- TRANG | Hàm nghiệp vụ (05), truy vấn và khung nhìn (03)
+-- Chạy sau 01, 02, 03, 05. Mỗi khối tự RAISE EXCEPTION nếu sai kỳ vọng.
+-- ================================================================
+
+-- T-F1-01 | fn_so_ngay_qua_han | hợp lệ: hạn 15/12, kiểm tra 17/12, chưa trả => 2
+DO $$
+BEGIN
+    IF fn_so_ngay_qua_han(DATE '2025-12-15', NULL, DATE '2025-12-17') <> 2 THEN
+        RAISE EXCEPTION 'T-F1-01 FAIL';
+    END IF;
+    RAISE NOTICE 'T-F1-01 PASS: quá hạn 2 ngày';
+END;
+$$;
+
+-- T-F1-02 | biên: đúng hạn => 0; chưa tới hạn => 0; trả muộn 3 ngày => 3
+DO $$
+BEGIN
+    IF fn_so_ngay_qua_han(DATE '2025-12-15', NULL, DATE '2025-12-15') <> 0
+       OR fn_so_ngay_qua_han(DATE '2025-12-15', NULL, DATE '2025-12-10') <> 0
+       OR fn_so_ngay_qua_han(DATE '2025-12-15', DATE '2025-12-18', NULL) <> 3 THEN
+        RAISE EXCEPTION 'T-F1-02 FAIL';
+    END IF;
+    RAISE NOTICE 'T-F1-02 PASS: các ca biên 0, 0, 3';
+END;
+$$;
+
+-- T-F1-03 | vi phạm: hạn trả NULL phải báo 22004
+DO $$
+BEGIN
+    BEGIN
+        PERFORM fn_so_ngay_qua_han(NULL, NULL, DATE '2025-12-17');
+        RAISE EXCEPTION 'T-F1-03 FAIL: không báo lỗi';
+    EXCEPTION WHEN null_value_not_allowed THEN
+        RAISE NOTICE 'T-F1-03 PASS: hạn NULL bị từ chối (22004)';
+    END;
+END;
+$$;
+
+-- T-F2-01 | fn_ds_phieu_qua_han | hợp lệ: 5 phiếu mở đều quá hạn, đối chiếu với 03 (Q5)
+DO $$
+DECLARE
+    v_ham integer;
+    v_q5 integer;
+BEGIN
+    SELECT count(*) INTO v_ham FROM fn_ds_phieu_qua_han();
+    SELECT count(*) INTO v_q5 FROM loans WHERE thoi_diem_tra IS NULL AND han_tra < now();
+    IF v_ham <> 5 OR v_ham <> v_q5 THEN
+        RAISE EXCEPTION 'T-F2-01 FAIL: hàm % dòng, truy vấn đối chiếu % dòng', v_ham, v_q5;
+    END IF;
+    RAISE NOTICE 'T-F2-01 PASS: 5 phiếu quá hạn';
+END;
+$$;
+
+-- T-F2-02 | ngày rất xa trong quá khứ => rỗng; ngày NULL => lỗi 22004
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM fn_ds_phieu_qua_han(DATE '2000-01-01')) THEN
+        RAISE EXCEPTION 'T-F2-02 FAIL: danh sách phải rỗng';
+    END IF;
+    BEGIN
+        PERFORM * FROM fn_ds_phieu_qua_han(NULL);
+        RAISE EXCEPTION 'T-F2-02 FAIL: ngày NULL không báo lỗi';
+    EXCEPTION WHEN null_value_not_allowed THEN
+        RAISE NOTICE 'T-F2-02 PASS: rỗng khi ngày cũ, NULL bị từ chối (22004)';
+    END;
+END;
+$$;
+
+-- T-F3-01 | fn_thong_ke_nhom_thiet_bi | hợp lệ: tổng 200 lượt, 5 đang mượn, 5 nhóm
+DO $$
+DECLARE
+    v_nhom integer;
+    v_luot bigint;
+    v_dang bigint;
+    v_mv bigint;
+BEGIN
+    SELECT count(*), sum(so_luot_muon), sum(so_dang_muon)
+      INTO v_nhom, v_luot, v_dang
+      FROM fn_thong_ke_nhom_thiet_bi(DATE '2000-01-01', DATE '2100-01-01');
+    SELECT sum(so_luot_muon) INTO v_mv FROM mv_luot_muon_theo_nhom;
+    IF v_nhom <> 5 OR v_luot <> 200 OR v_dang <> 5 OR v_luot <> v_mv THEN
+        RAISE EXCEPTION 'T-F3-01 FAIL: % nhóm, % lượt, % đang mượn, mv=%',
+            v_nhom, v_luot, v_dang, v_mv;
+    END IF;
+    RAISE NOTICE 'T-F3-01 PASS: 5 nhóm, 200 lượt, 5 đang mượn, khớp materialized view';
+END;
+$$;
+
+-- T-F3-02 | khoảng không có phiếu => 5 nhóm toàn 0; ngày đầu > ngày cuối => 22023
+DO $$
+DECLARE
+    v_tong bigint;
+BEGIN
+    SELECT sum(so_luot_muon) INTO v_tong
+      FROM fn_thong_ke_nhom_thiet_bi(DATE '2090-01-01', DATE '2100-01-01');
+    IF v_tong <> 0 THEN
+        RAISE EXCEPTION 'T-F3-02 FAIL: tổng phải bằng 0, nhận %', v_tong;
+    END IF;
+    BEGIN
+        PERFORM * FROM fn_thong_ke_nhom_thiet_bi(DATE '2025-01-01', DATE '2024-01-01');
+        RAISE EXCEPTION 'T-F3-02 FAIL: khoảng ngày ngược không báo lỗi';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        RAISE NOTICE 'T-F3-02 PASS: khoảng rỗng cho 0, khoảng ngược bị từ chối (22023)';
+    END;
+END;
+$$;
+
+-- T-V-01 | v_phieu_muon_chi_tiet: 200 dòng, 5 dòng 'Đang mượn'
+DO $$
+DECLARE
+    v_tong integer;
+    v_mo integer;
+BEGIN
+    SELECT count(*), count(*) FILTER (WHERE trang_thai = 'Đang mượn')
+      INTO v_tong, v_mo FROM v_phieu_muon_chi_tiet;
+    IF v_tong <> 200 OR v_mo <> 5 THEN
+        RAISE EXCEPTION 'T-V-01 FAIL: % dòng, % đang mượn', v_tong, v_mo;
+    END IF;
+    RAISE NOTICE 'T-V-01 PASS: view 200 dòng, 5 đang mượn';
+END;
+$$;
+
+-- T-MV-01 | materialized view chỉ đổi sau REFRESH (200 -> 200 -> 201), rồi dọn dữ liệu thử
+DO $$
+DECLARE
+    v_truoc bigint;
+    v_chua bigint;
+    v_sau bigint;
+    v_ma_phieu bigint;
+BEGIN
+    SELECT sum(so_luot_muon) INTO v_truoc FROM mv_luot_muon_theo_nhom;
+    INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra, thoi_diem_tra, ghi_chu)
+    VALUES ('NM06', 'TB08', now() - interval '2 days', now() - interval '1 day',
+            now() - interval '1 day', 'Test T-MV-01')
+    RETURNING ma_phieu INTO v_ma_phieu;
+    SELECT sum(so_luot_muon) INTO v_chua FROM mv_luot_muon_theo_nhom;
+    REFRESH MATERIALIZED VIEW mv_luot_muon_theo_nhom;
+    SELECT sum(so_luot_muon) INTO v_sau FROM mv_luot_muon_theo_nhom;
+    DELETE FROM loans WHERE ma_phieu = v_ma_phieu;
+    REFRESH MATERIALIZED VIEW mv_luot_muon_theo_nhom;
+    IF v_truoc <> 200 OR v_chua <> 200 OR v_sau <> 201 THEN
+        RAISE EXCEPTION 'T-MV-01 FAIL: % -> % -> %', v_truoc, v_chua, v_sau;
+    END IF;
+    RAISE NOTICE 'T-MV-01 PASS: 200 -> 200 -> 201, đã dọn và refresh lại';
+END;
+$$;
