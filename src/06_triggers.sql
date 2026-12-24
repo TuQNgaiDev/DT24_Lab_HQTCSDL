@@ -11,10 +11,15 @@ AS $$
 DECLARE
     v_tinh_trang equipment.tinh_trang%TYPE;
 BEGIN
+    IF NEW.ma_thiet_bi IS NULL THEN
+        RETURN NEW; -- Để ràng buộc NOT NULL của cột loans.ma_thiet_bi phát lỗi 23502.
+    END IF;
+
     SELECT e.tinh_trang
       INTO v_tinh_trang
       FROM equipment AS e
-     WHERE e.ma_thiet_bi = NEW.ma_thiet_bi;
+     WHERE e.ma_thiet_bi = NEW.ma_thiet_bi
+       FOR SHARE;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Không tìm thấy thiết bị %', NEW.ma_thiet_bi
@@ -32,7 +37,7 @@ END;
 $$;
 
 -- Tac gia: Trung Hậu
-CREATE TRIGGER trg_kiem_tra_cap_thiet_bi
+CREATE OR REPLACE TRIGGER trg_kiem_tra_cap_thiet_bi
 BEFORE INSERT ON loans
 FOR EACH ROW
 EXECUTE FUNCTION trg_kiem_tra_cap_thiet_bi_fn();
