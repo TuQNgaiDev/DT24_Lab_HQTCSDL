@@ -1,6 +1,6 @@
 # Nguyễn Triệu Phúc Uy · Nhật ký xóa đăng ký và thay đổi cấu trúc
 
-**DT24 · 25/12/2026 · PostgreSQL 18.6 · Asia/Ho_Chi_Minh** · [Slide của Uy và ghi chú thuyết trình](Slide_Uy_R4_R5.pptx)
+**DT24 · 25/12/2026 · PostgreSQL 18.6 · Asia/Ho_Chi_Minh**
 
 Nhánh `uy` bổ sung U-R5-04 vào 54 ca của `main` tại `791c7e5`. Chạy [01–07 trên CSDL trống](../src/README.md) rồi chạy lại [07](../src/07_tests.sql): **55/55 ca đạt ở mỗi lượt**. Đây là kết quả kiểm thử nhánh, không phải kết quả phục hồi bản sao lưu chung.
 
