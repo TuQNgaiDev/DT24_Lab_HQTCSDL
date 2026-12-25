@@ -28,6 +28,10 @@ BEGIN
         RAISE EXCEPTION 'Đăng ký đã hủy hoặc lớp mới trùng lớp cũ' USING ERRCODE='22023';
     END IF;
     UPDATE registrations SET ma_lop=p_lop_moi WHERE ma_dk=p_ma_dk;
+    EXCEPTION
+    WHEN no_data_found THEN
+        RAISE EXCEPTION 'Không tìm thấy đăng ký %', p_ma_dk
+            USING ERRCODE = 'P0002';
 END $$;
 
 -- Hủy giữ lại lịch sử. Một mã sai làm hoàn tác toàn bộ lệnh CALL.
