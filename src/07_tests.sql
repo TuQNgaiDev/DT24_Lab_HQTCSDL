@@ -135,6 +135,32 @@ BEGIN
     CALL sp_dang_ky('SV41','HP02-B',p_ma_dk=>a);
     PERFORM pg_temp.dung('R2-04 đăng ký lại sau hủy',a<>b AND fn_tong_tin_chi('SV41')=3);
 END $$;
+
+-- U-R5-04 | Nguyễn Triệu Phúc Uy | ROLLBACK dọn cả tài khoản, schema và log thử.
+-- SET ROLE không đổi session_user. Đổi tài khoản phiên để kiểm tra cả hai nhánh R5.
+SELECT 'dt24_uy_' || pg_backend_pid() AS uy_role
+\gset
+CREATE ROLE :"uy_role" LOGIN NOSUPERUSER;
+CREATE SCHEMA dt24_uy_r5 AUTHORIZATION :"uy_role";
+SET LOCAL SESSION AUTHORIZATION :"uy_role";
+CREATE TABLE dt24_uy_r5.dang_ky_thu (id integer);
+CREATE INDEX idx_uy_thu ON dt24_uy_r5.dang_ky_thu (id);
+/* U-R5-04 */ DROP INDEX dt24_uy_r5.idx_uy_thu;
+RESET SESSION AUTHORIZATION;
+
+SELECT pg_temp.dung('U-R5-04 tạo bảng, ghi đúng tài khoản thường ' || :'uy_role',
+    NOT has_table_privilege(:'uy_role', 'public.ddl_audit_log', 'INSERT')
+    AND (SELECT relowner = :'uy_role'::regrole FROM pg_class
+         WHERE oid = 'dt24_uy_r5.dang_ky_thu'::regclass)
+    AND EXISTS (SELECT FROM public.ddl_audit_log
+                WHERE transaction_id = txid_current() AND pha = 'ddl_command_end'
+                  AND command_tag = 'CREATE TABLE' AND doi_tuong = 'dt24_uy_r5.dang_ky_thu'
+                  AND nguoi_thuc_hien = :'uy_role')
+    AND EXISTS (SELECT FROM public.ddl_audit_log
+                WHERE transaction_id = txid_current() AND pha = 'ddl_command_end'
+                  AND command_tag = 'DROP INDEX' AND command LIKE '/* U-R5-04 */%'
+                  AND nguoi_thuc_hien = :'uy_role'));
+\unset uy_role
 ROLLBACK;
 
 -- U-R5-01 | Nguyễn Triệu Phúc Uy | Mỗi mã là một lệnh psql gửi riêng.
@@ -300,7 +326,7 @@ BEGIN
     SELECT string_agg(k.ma, ', ' ORDER BY k.ma) INTO v_thieu FROM ky_vong k
     WHERE NOT EXISTS (
         SELECT FROM ddl_audit_log l
-        WHERE l.transaction_id = txid_current() AND l.nguoi_thuc_hien = current_user
+        WHERE l.transaction_id = txid_current() AND l.nguoi_thuc_hien = session_user
           AND l.pha = 'ddl_command_end' AND l.command_tag = k.tag
           AND l.thoi_diem >= transaction_timestamp()
           AND starts_with(l.command, '/* ' || k.ma || ' */ ' || k.tag || ' dt24_uy.' || k.bang)
@@ -318,7 +344,7 @@ BEGIN
         SELECT FROM ddl_audit_log WHERE transaction_id = txid_current()
           AND pha = 'ddl_command_end' AND command LIKE '/* D01 */ CREATE TABLE%'
           AND command_tag = 'CREATE INDEX' AND object_type = 'index'
-          AND doi_tuong = 'dt24_uy.drop_test_table_pkey' AND nguoi_thuc_hien = current_user
+          AND doi_tuong = 'dt24_uy.drop_test_table_pkey' AND nguoi_thuc_hien = session_user
     ) THEN
         RAISE EXCEPTION 'U-R5-01 FAIL: cần 10 lệnh, 11 dòng gồm chỉ mục D01; nhận % lệnh, % dòng',
             v_so_lenh, v_so_dong;
