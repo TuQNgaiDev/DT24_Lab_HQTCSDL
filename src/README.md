@@ -26,7 +26,7 @@ Nếu tên đã tồn tại, chọn một CSDL trống khác khi dựng lại. K
 | [04](04_procedures.sql) | Ba lệnh CALL, lấy mã đăng ký qua INOUT |
 | [05](05_functions.sql) | Tổng tín chỉ, số chỗ trống, thống kê học phần. HP03 có 5 chỗ còn mở ở HP03-A; HP03-B đóng và không cộng 15 chỗ vật lý của lớp đó |
 | [06](06_triggers.sql) | Kiểm tra thêm, sửa, xóa dòng và kiểm soát DDL |
-| [07](07_tests.sql) | 54 thông báo PASS. Sai kỳ vọng sẽ dừng với lỗi |
+| [07](07_tests.sql) | 58 thông báo PASS. Sai kỳ vọng sẽ dừng với lỗi |
 
 ## Chạy lại và demo
 

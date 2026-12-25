@@ -35,11 +35,11 @@ Theo [trang 1–2](HQTCSDL.pdf#page=1), có thể dùng lại đối tượng c�
 | Khung nhìn (CLO1) | ≥ 2 khung nhìn, trong đó có 1 materialized view | 03. Nhóm chọn 1 view thường và 1 materialized view |
 | Thủ tục (CLO2) | ≥ 3 procedure gọi bằng `CALL`. Có `IN` và `INOUT` hoặc `OUT`, ít nhất 1 tham số mặc định, biến cục bộ, `IF`, vòng lặp, `RAISE EXCEPTION` và khối `EXCEPTION` | 04. Đăng ký, chuyển lớp, hủy đăng ký |
 | Hàm (CLO3) | ≥ 3 hàm ngoài hàm trigger. Có hàm trả một giá trị và hàm trả bảng bằng `RETURNS TABLE` hoặc `SETOF`. Khai báo đúng `IMMUTABLE`, `STABLE` hoặc `VOLATILE` | 05. Tổng tín chỉ, số chỗ trống và thống kê theo học phần |
-| Trigger (CLO4) | ≥ 3 trigger bao phủ `INSERT`, `UPDATE`, `DELETE` và cả `BEFORE`, `AFTER`. Ít nhất 1 trigger dùng `OLD`/`NEW` để chặn vi phạm | 06. Nhóm bố trí 3 trigger bảng và 2 event trigger của DT24 |
+| Trigger (CLO4) | ≥ 3 trigger bao phủ `INSERT`, `UPDATE`, `DELETE` và cả `BEFORE`, `AFTER`. Ít nhất 1 trigger dùng `OLD`/`NEW` để chặn vi phạm | 06. Nhóm bố trí 4 trigger bảng và 2 event trigger của DT24 |
 | Kiểm thử (CLO2–4) | Mỗi thủ tục, hàm, trigger có ≥ 2 ca gồm 1 hợp lệ và 1 vi phạm. Ghi câu lệnh, kỳ vọng, kết quả thực tế | 07. Tổng hợp theo từng đối tượng đứng tên |
 | Sao lưu (CLO1) | Tạo tệp sao lưu bằng `pg_dump -Fc` và phục hồi được vào CSDL trống bằng `pg_restore` | README và `backup/course_registration.backup`. Kết quả chạy 07 sau phục hồi ghi trong `backup/KetQua_DangKyHocPhan.txt` |
 
-Với phương án nhóm chọn, 3 thủ tục + 3 hàm nghiệp vụ + 3 trigger bảng + 2 event trigger = **11 đối tượng cần theo dõi, ít nhất 22 lượt kiểm thử theo đối tượng**. Đây là cách nhóm tính khối lượng. Một kịch bản có thể kiểm tra nhiều đối tượng nếu ghi rõ kết quả từng phần. Vẫn phải đối chiếu đủ 10 lệnh DDL và ca bị chặn.
+Với phương án nhóm chọn, 3 thủ tục + 3 hàm nghiệp vụ + 4 trigger bảng + 2 event trigger = **12 đối tượng cần theo dõi, ít nhất 24 lượt kiểm thử theo đối tượng**. Đây là cách nhóm tính khối lượng. Một kịch bản có thể kiểm tra nhiều đối tượng nếu ghi rõ kết quả từng phần. Vẫn phải đối chiếu đủ 10 lệnh DDL và ca bị chặn.
 
 ## 3. Báo cáo viết
 

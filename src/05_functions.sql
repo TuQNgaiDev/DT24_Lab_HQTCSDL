@@ -33,7 +33,7 @@ BEGIN
     END IF;
     RETURN v_max - (SELECT count(*) FROM registrations WHERE ma_lop=p_lop AND huy_luc IS NULL);
 END $$;
-	
+
 -- Hàm 3 (trả bảng): thống kê theo học phần, chỉ lấy học phần có ít nhất
 -- p_min lượt đăng ký. Tính riêng từng lớp để sức chứa không bị nhân với
 -- số người đăng ký. Chỉ cộng chỗ của lớp đang mở.

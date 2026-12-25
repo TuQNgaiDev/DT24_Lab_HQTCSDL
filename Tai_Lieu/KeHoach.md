@@ -42,7 +42,7 @@ Mô hình giới hạn trong một học kỳ, không xét trùng lịch, học 
 
 ## 5. Nghiệm thu
 
-1. Dựng CSDL trống và chạy 01–07. Kiểm tra 54 ca, gồm thử nghiệp vụ, DDL lỗi, hoàn tác, 4 CREATE, 4 ALTER, 2 DROP và các lần bị chặn.
+1. Dựng CSDL trống và chạy 01–07. Kiểm tra 58 ca, gồm thử nghiệp vụ, DDL lỗi, hoàn tác, 4 CREATE, 4 ALTER, 2 DROP và các lần bị chặn.
 2. Phục hồi tệp .backup vào CSDL trống khác và chạy lại 07. So sánh dữ liệu và nhật ký.
 3. [Demo 5 phút](../demo/HuongDanDemo.md) trên bản thực hành riêng. Mỗi thành viên trình bày và tập giải thích điều kiện mình phụ trách.
 4. Tổng hợp hồ sơ theo [checklist](YeuCau.md). Khi chốt, dùng cùng một phiên bản SQL, bản sao lưu và minh chứng.

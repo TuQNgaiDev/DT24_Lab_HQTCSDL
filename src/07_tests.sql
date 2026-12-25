@@ -130,7 +130,7 @@ BEGIN
     PERFORM pg_temp.chan('R3-11 mở lại',format('UPDATE registrations SET huy_luc=NULL WHERE ma_dk=%s',a),'23514');
     PERFORM pg_temp.chan('R3-12 chuyển sau hủy',format('CALL sp_chuyen_lop(%s,%L)',a,'HP01-A'),'22023');
 
-    -- R3-13 | Toàn: thêm ca kiểm tra mã đăng ký không tồn tại (mã lỗi P0002 và nội dung thông báo)
+    -- R3-13 | Toàn: mã đăng ký không tồn tại, kiểm tra cả mã lỗi P0002 và nội dung thông báo.
     BEGIN
         CALL sp_chuyen_lop(999999, 'HP01-B');
         RAISE EXCEPTION 'R3-13 FAIL: không báo lỗi khi mã đăng ký không tồn tại';
@@ -379,7 +379,7 @@ BEGIN
         WHERE to_regclass(d.bang) IS NOT NULL OR NOT EXISTS (
             SELECT FROM ddl_audit_log WHERE transaction_id = txid_current() AND pha = 'sql_drop'
               AND command_tag = 'DROP TABLE' AND doi_tuong = d.bang
-              AND nguoi_thuc_hien = current_user
+              AND nguoi_thuc_hien = session_user
         )
     ) THEN
         RAISE EXCEPTION 'DDL-R6-03 FAIL: bảng còn tồn tại hoặc thiếu nhật ký sql_drop';

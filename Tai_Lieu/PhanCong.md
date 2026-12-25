@@ -57,7 +57,7 @@ Commit message có thể dùng `Hậu: rà soát lược đồ và dữ liệu �
 
 - Chạy [lab riêng](../lab/tu/README.md), giải thích khoảng thời gian nửa mở và lỗi P6001. Kiểm tra cùng bảng, cùng tài khoản ở hai thời điểm.
 - Ghép bộ 01–07. Duyệt phần dùng chung của tệp 06 và 07. Kiểm tra tài liệu, backup và [demo](../demo/Demo.sql).
-- Xác nhận 54 ca PASS trên CSDL dựng mới và chạy lại 07 sau khi phục hồi backup.
+- Xác nhận 58 ca PASS trên CSDL dựng mới và chạy lại 07 sau khi phục hồi backup.
 - Phụ trách mục 1, phần R6 trong mục 4, mục 5 cùng Uy, mục 6 và 7.
 
 ## Bàn giao
