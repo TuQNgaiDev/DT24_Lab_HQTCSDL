@@ -31,6 +31,7 @@ Nếu tiếng Việt bị lỗi font trên Windows: `$env:PGCLIENTENCODING='UTF8
 ### Hàm 2: `fn_ds_phieu_qua_han(p_ngay_kiem_tra date DEFAULT CURRENT_DATE)` → bảng 6 cột
 - `RETURNS TABLE(...)` cộng với `RETURN QUERY SELECT ...`.
 - Lấy phiếu chưa trả (`thoi_diem_tra IS NULL`) có `han_tra::date < p_ngay_kiem_tra`.
+- Q5 và hàm 2 chỉ tính trễ từ ngày kế tiếp theo múi giờ phiên. Ca T-F2-03 kiểm tra ngày đến hạn và ngày hôm sau.
 - Tái dùng hàm 1 để tính `so_ngay_qua_han`.
 - `STABLE`: có đọc bảng, nên không thể `IMMUTABLE`.
 
@@ -66,7 +67,7 @@ Nếu tiếng Việt bị lỗi font trên Windows: `$env:PGCLIENTENCODING='UTF8
 ## 4. Mẫu khối test cho `07_tests.sql`
 Bắt đúng mã lỗi mong đợi, để bộ test chạy tiếp được (theo phong cách khối của Hậu):
 ```sql
--- T-F1-04 | fn_so_ngay_qua_han | Tác giả: Trang | Ca vi phạm: hạn trả NULL
+-- T-F1-04 | fn_so_ngay_qua_han | Tác giả: Nguyễn Ngô Bảo Trang | Ca vi phạm: hạn trả NULL
 DO $$
 BEGIN
     BEGIN

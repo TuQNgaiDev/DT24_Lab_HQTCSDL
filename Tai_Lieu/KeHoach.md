@@ -12,6 +12,8 @@ Nhóm chọn trình diễn trực tiếp bằng SQL trên PostgreSQL 18. Có th�
 
 ### Theo dõi một phiếu mượn từ đầu đến cuối
 
+> Ví dụ PM01 bên dưới dùng để giải thích nghiệp vụ. Khi demo với dữ liệu thật của tệp 02, TB01 đã có phiếu mở 196 của NM01. Hãy dùng TB08 cho ca mượn mới.
+
 Giả sử ngày 12/12, người mượn NM01 đến nhận máy chiếu TB01. TB01 còn được phép sử dụng và chưa có ai mượn. TB02 đã ngừng sử dụng.
 
 | Tình huống | Điều phải thấy trong CSDL | Người phụ trách chính |

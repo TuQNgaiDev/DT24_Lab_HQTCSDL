@@ -1,6 +1,6 @@
-# DT24 – Tài liệu bàn giao & Nháp báo cáo (Trung Hậu)
+# DT24 – Tài liệu bàn giao & Nháp báo cáo (Lê Trung Hậu)
 
-Tài liệu tổng hợp phần bàn giao lược đồ, dữ liệu mẫu, sơ đồ ERD và nội dung báo cáo thuộc trách nhiệm của **Trung Hậu** (mục 2, mục 3 và phần trigger `trg_kiem_tra_cap_thiet_bi` ở mục 4 theo [PhanCong.md](PhanCong.md)).
+Tài liệu tổng hợp phần bàn giao lược đồ, dữ liệu mẫu, sơ đồ ERD và nội dung báo cáo thuộc trách nhiệm của **Lê Trung Hậu** (mục 2, mục 3 và phần trigger `trg_kiem_tra_cap_thiet_bi` ở mục 4 theo [PhanCong.md](PhanCong.md)).
 
 ---
 
@@ -224,7 +224,7 @@ WHERE thoi_diem_tra IS NULL;
 
 ## 4. Nháp Báo cáo – Mục 4: Cài đặt Trigger `trg_kiem_tra_cap_thiet_bi`
 
-- **Tác giả:** Trung Hậu
+- **Tác giả:** Lê Trung Hậu
 - **Quy tắc liên quan:** R1 – Cấp thiết bị (phân biệt thiết bị còn hoạt động với thiết bị đã ngừng sử dụng / đang bảo trì).
 - **Thời điểm & sự kiện:** `BEFORE INSERT ON loans FOR EACH ROW`.
 - **Mục đích:** Trước khi chèn một phiếu mượn mới vào `loans`, trigger tra cứu `equipment.tinh_trang` của `NEW.ma_thiet_bi`. Nếu không tìm thấy thiết bị, phát lỗi `23503`; nếu `tinh_trang <> 'dang_su_dung'` (`ngung_su_dung` hoặc `bao_tri`), phát lỗi `23514` (`check_violation`) để hủy thao tác chèn.
@@ -232,7 +232,7 @@ WHERE thoi_diem_tra IS NULL;
 ### Trích đoạn mã chính ([src/06_triggers.sql](../src/06_triggers.sql))
 
 ```sql
--- Tac gia: Trung Hậu
+-- Tac gia: Lê Trung Hậu
 CREATE OR REPLACE FUNCTION trg_kiem_tra_cap_thiet_bi_fn()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -260,7 +260,7 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Trung Hậu
+-- Tac gia: Lê Trung Hậu
 CREATE TRIGGER trg_kiem_tra_cap_thiet_bi
 BEFORE INSERT ON loans
 FOR EACH ROW

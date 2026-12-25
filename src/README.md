@@ -4,13 +4,25 @@ Nhóm xây dựng CSDL quản lý mượn–trả thiết bị phòng thực hà
 
 [Tổng quan dự án](../README.md) · [Yêu cầu](../Tai_Lieu/YeuCau.md) · [Kế hoạch](../Tai_Lieu/KeHoach.md) · [Phân công](../Tai_Lieu/PhanCong.md)
 
-> **Trạng thái tích hợp 25/12/2026** — Đã ghép phần Hậu, Trang, Uy và Tú. Còn chờ Toàn bàn giao 3 thủ tục, trigger bảo vệ phiếu khi cập nhật và các ca kiểm thử tương ứng. Bộ kiểm thử đang có 24 ca, chưa bao gồm phần Toàn. Chạy bằng psql vì tệp 07 dùng lệnh riêng của psql. Dùng CSDL thực hành trống và tài khoản có quyền tạo event trigger.
+> **Trạng thái tích hợp 25/12/2026** — Đã ghép phần Hậu, Trang, Uy và Tú. Còn chờ Toàn bàn giao 3 thủ tục, trigger bảo vệ phiếu khi cập nhật và các ca kiểm thử tương ứng. Bộ kiểm thử đang có 25 ca, chưa bao gồm phần Toàn. Chạy bằng psql vì tệp 07 dùng lệnh riêng của psql. Dùng CSDL thực hành trống và tài khoản có quyền tạo event trigger.
 
 **Trước khi sửa SQL**, chuyển sang nhánh cá nhân theo [quy định Git của nhóm](../README.md#làm-việc-chung-trên-github). Chỉ push lên nhánh của mình và mở Pull Request vào `main`.
 
 ## Việc đầu tiên của từng người
 
-Dùng chung một ví dụ. Người mượn **NM01** muốn mượn máy chiếu **TB01** đang rảnh. Thiết bị **TB02** đã ngừng sử dụng. Phiếu **PM01** là mã minh họa của lần mượn TB01. Khi PM01 còn mở, mượn TB01 lần nữa phải bị chặn. Sau khi trả PM01, TB01 có thể được mượn lại.
+Sau khi nạp dữ liệu mẫu, NM01 đang giữ TB01 theo phiếu 196. Dùng TB01 cho ca mượn trùng, TB02 cho máy ngừng sử dụng, TB03 cho máy bảo trì và TB08 cho ca hợp lệ. Kiểm tra trước buổi demo vì trạng thái có thể thay đổi sau mỗi lần chạy.
+
+```sql
+SET TIME ZONE 'Asia/Ho_Chi_Minh';
+SELECT e.ma_thiet_bi, e.tinh_trang, l.ma_phieu, l.ma_nguoi_muon,
+       (e.tinh_trang = 'dang_su_dung' AND l.ma_phieu IS NULL) AS co_the_muon
+FROM equipment e
+LEFT JOIN loans l ON l.ma_thiet_bi = e.ma_thiet_bi AND l.thoi_diem_tra IS NULL
+WHERE e.ma_thiet_bi IN ('TB01', 'TB02', 'TB03', 'TB08')
+ORDER BY e.ma_thiet_bi;
+```
+
+Q5 và hàm danh sách quá hạn tính theo ngày của phiên làm việc. Phiếu đến hạn hôm nay vẫn đúng hạn, sang ngày mai mới trễ một ngày nếu chưa trả.
 
 | Thành viên | Mở file và làm việc nhỏ đầu tiên | Kết quả gửi cho ai |
 | --- | --- | --- |
@@ -86,13 +98,14 @@ Gửi **tệp hoặc phần mã đã thay đổi**, **cách chạy**, **ca thử
 
 Người nhận chạy lại ít nhất một ca dựa trên thông tin được gửi. Tú và Uy xem chéo phần DDL. Hậu và Toàn xem chéo phần mượn–trả. Trang đối chiếu số liệu với dữ liệu mẫu của Hậu. Uy ghi kết quả vào tệp 07 và Tú kiểm tra bộ `01`–`07` khi ghép.
 
-## Chạy khi đã điền phần triển khai
+## Chạy bản tích hợp trên CSDL trống
 
 Cần có PostgreSQL 18, bộ lệnh `psql`, `createdb`, `pg_dump`, `pg_restore` và một tài khoản trên máy chủ thực hành có quyền tạo CSDL và event trigger. Các lệnh dùng kết nối PostgreSQL đã cấu hình trên máy qua `PGHOST`, `PGPORT` và `PGUSER` nếu cần. Chạy từ thư mục `HQTCSDL` để dựng và kiểm thử bài chính trên CSDL trống.
 
 ```sh
 createdb equipment_loans &&
 psql -X -v ON_ERROR_STOP=1 -d equipment_loans \
+  -c "SET TIME ZONE 'Asia/Ho_Chi_Minh'" \
   -f src/01_schema.sql \
   -f src/02_data.sql \
   -f src/03_queries_views.sql \

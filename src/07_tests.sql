@@ -252,7 +252,7 @@ DECLARE
     v_q5 integer;
 BEGIN
     SELECT count(*) INTO v_ham FROM fn_ds_phieu_qua_han();
-    SELECT count(*) INTO v_q5 FROM loans WHERE thoi_diem_tra IS NULL AND han_tra < now();
+    SELECT count(*) INTO v_q5 FROM loans WHERE thoi_diem_tra IS NULL AND han_tra::date < CURRENT_DATE;
     IF v_ham <> 5 OR v_ham <> v_q5 THEN
         RAISE EXCEPTION 'T-F2-01 FAIL: hàm % dòng, truy vấn đối chiếu % dòng', v_ham, v_q5;
     END IF;
@@ -274,6 +274,32 @@ BEGIN
     END;
 END;
 $$;
+
+-- T-F2-03 | Kiểm tra ngày đến hạn theo giờ Việt Nam. Không giữ lại phiếu thử.
+SAVEPOINT trang_han_hom_nay;
+DO $$
+DECLARE
+    v_phieu bigint;
+BEGIN
+    INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra)
+    VALUES ('NM06', 'TB08', CURRENT_DATE - 1, CURRENT_DATE)
+    RETURNING ma_phieu INTO v_phieu;
+
+    IF EXISTS (SELECT FROM fn_ds_phieu_qua_han() WHERE ma_phieu = v_phieu)
+       OR EXISTS (SELECT FROM loans WHERE ma_phieu = v_phieu
+                  AND thoi_diem_tra IS NULL AND han_tra::date < CURRENT_DATE)
+       OR fn_so_ngay_qua_han(CURRENT_DATE, NULL, CURRENT_DATE) IS DISTINCT FROM 0 THEN
+        RAISE EXCEPTION 'T-F2-03 FAIL: tính trễ ngay trong ngày đến hạn';
+    END IF;
+    IF NOT EXISTS (SELECT FROM fn_ds_phieu_qua_han(CURRENT_DATE + 1)
+                   WHERE ma_phieu = v_phieu AND so_ngay_qua_han = 1) THEN
+        RAISE EXCEPTION 'T-F2-03 FAIL: sang ngày kế tiếp phải trễ một ngày';
+    END IF;
+    RAISE NOTICE 'T-F2-03 PASS: hôm nay đúng hạn, ngày mai trễ 1 ngày';
+END;
+$$;
+ROLLBACK TO trang_han_hom_nay;
+RELEASE SAVEPOINT trang_han_hom_nay;
 
 -- T-F3-01 | fn_thong_ke_nhom_thiet_bi | hợp lệ: tổng 200 lượt, 5 đang mượn, 5 nhóm
 DO $$

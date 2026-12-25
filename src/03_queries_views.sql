@@ -64,7 +64,8 @@ WITH phieu_mo AS (
 SELECT ma_phieu, ma_nguoi_muon, ma_thiet_bi, han_tra,
        CURRENT_DATE - han_tra::date AS so_ngay_qua_han
 FROM phieu_mo
-WHERE han_tra < now()
+-- Cùng quy ước với fn_ds_phieu_qua_han, chưa tính trễ trong ngày đến hạn.
+WHERE han_tra::date < CURRENT_DATE
 ORDER BY han_tra;
 
 -- Q6 | Cú pháp: LEFT JOIN + đếm

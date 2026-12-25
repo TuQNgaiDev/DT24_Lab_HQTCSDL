@@ -32,6 +32,8 @@ Bảng phân công chính thức. Bổ sung họ tên, MSSV, đối tượng đ�
 
 Cả nhóm dùng chung ví dụ này để nói về cùng một dữ liệu. Các mã dưới đây dùng để minh họa. Hậu gửi mã mẫu và kiểu dữ liệu thật khi hoàn thành lược đồ.
 
+> Ví dụ PM01 bên dưới dùng để giải thích nghiệp vụ. Khi demo với dữ liệu thật của tệp 02, TB01 đã có phiếu mở 196 của NM01. Hãy dùng TB08 cho ca mượn mới.
+
 Dữ liệu ban đầu. Người mượn NM01. Máy chiếu TB01 đang sử dụng và đang rảnh. Máy chiếu TB02 đã ngừng sử dụng.
 
 Thao tác. NM01 mượn TB01 và nhận phiếu PM01. Thử mượn lại TB01 khi phiếu còn mở thì bị từ chối. Gia hạn PM01 rồi trả TB01. Sau khi trả, TB01 có thể được mượn lại.

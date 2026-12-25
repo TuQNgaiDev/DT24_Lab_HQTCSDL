@@ -27,7 +27,7 @@
 -- * Đầu vào NULL ngoài hợp đồng: RAISE EXCEPTION với ERRCODE 22004
 --   (null_value_not_allowed); khoảng ngày sai: ERRCODE 22023.
 
--- Tac gia: Trang
+-- Tac gia: Nguyễn Ngô Bảo Trang
 CREATE OR REPLACE FUNCTION fn_so_ngay_qua_han(
     p_han_tra       date,
     p_thoi_diem_tra date,   -- NULL nghĩa là phiếu chưa trả
@@ -56,7 +56,7 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Trang
+-- Tac gia: Nguyễn Ngô Bảo Trang
 CREATE OR REPLACE FUNCTION fn_ds_phieu_qua_han(
     p_ngay_kiem_tra date DEFAULT CURRENT_DATE
 )
@@ -92,7 +92,7 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Trang
+-- Tac gia: Nguyễn Ngô Bảo Trang
 CREATE OR REPLACE FUNCTION fn_thong_ke_nhom_thiet_bi(
     p_tu_ngay  date,
     p_den_ngay date

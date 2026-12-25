@@ -4,7 +4,7 @@
 
 Phòng thực hành cần biết ai đang giữ máy chiếu, khi nào phải trả và thiết bị nào còn rảnh. Nhóm dùng bài toán mượn–trả để trả lời câu hỏi chính của DT24. **Làm sao biết ai đã thay đổi cấu trúc cơ sở dữ liệu và chặn việc xóa bảng ngoài giờ bảo trì?**
 
-> **Trạng thái tích hợp 25/12/2026** — Đã ghép phần Hậu, Trang, Uy và Tú. Còn chờ Toàn bàn giao 3 thủ tục, trigger bảo vệ phiếu khi cập nhật và các ca kiểm thử tương ứng. Bộ kiểm thử đang có 24 ca, chưa bao gồm phần Toàn. Xem [kiểm thử riêng của Tú](lab/tu/README.md).
+> **Trạng thái tích hợp 25/12/2026** — Đã ghép phần Hậu, Trang, Uy và Tú. Còn chờ Toàn bàn giao 3 thủ tục, trigger bảo vệ phiếu khi cập nhật và các ca kiểm thử tương ứng. Bộ kiểm thử đang có 25 ca, chưa bao gồm phần Toàn. Xem [kiểm thử riêng của Tú](lab/tu/README.md).
 
 ## Bắt đầu từ đâu?
 
@@ -17,7 +17,7 @@ Phòng thực hành cần biết ai đang giữ máy chiếu, khi nào phải tr
 
 ## Hai tình huống cả nhóm cần trình diễn
 
-1. **Mượn thiết bị.** NM01 mượn máy chiếu TB01 và nhận phiếu PM01. Khi PM01 chưa trả, lần mượn tiếp theo của TB01 phải bị từ chối. Sau khi trả, máy có thể được mượn lại. Đây là phần kiểm soát dữ liệu trên từng phiếu.
+1. **Mượn thiết bị.** Sau khi chạy dữ liệu mẫu, NM01 đang giữ TB01 theo phiếu 196. Thử mượn trùng TB01 phải bị từ chối. Dùng TB08 cho ca mượn hợp lệ. Xem [truy vấn kiểm tra trạng thái](src/README.md).
 2. **Xóa bảng thử.** Dùng cùng tài khoản có quyền xóa và cùng bảng thử có dữ liệu. Ngoài giờ bảo trì, giữ thông báo lỗi và đọc lại dữ liệu để chứng minh bảng còn nguyên. Trong giờ, kiểm tra bảng đã bị xóa và đối chiếu nhật ký. Đây là phần kiểm soát cấu trúc bằng event trigger.
 
 Chỉ thử xóa trên bảng dành cho thực hành. Tú dùng `drop_table_lab` để thử độc lập. Nhóm dùng `equipment_loans` để tích hợp và `equipment_loans_restore` để kiểm tra phục hồi.
