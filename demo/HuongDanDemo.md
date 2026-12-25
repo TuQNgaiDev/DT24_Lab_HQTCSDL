@@ -3,7 +3,7 @@
 Dựng hoặc phục hồi theo [README kỹ thuật](../src/README.md). Dùng CSDL thực hành riêng, psql và cùng tài khoản đã cài đặt. Chạy toàn bộ để tập trước hoặc dán từng khối của [Demo.sql](Demo.sql) theo thứ tự trong cùng phiên psql. Giữ nguyên dòng `\gset` ngay sau CALL.
 
 ```sh
-psql -X -v ON_ERROR_STOP=1 -d DT24_DangKyHocPhan -f demo/Demo.sql
+psql -X -v ON_ERROR_STOP=1 -d course_registration -f demo/Demo.sql
 ```
 
 | Mốc | Người | Thao tác và lời giải thích |

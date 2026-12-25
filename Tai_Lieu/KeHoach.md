@@ -26,9 +26,9 @@ Trong một đợt đăng ký, sinh viên chọn lớp của từng học phần
 - **R3.** Chuyển giữa hai lớp cùng môn bằng một UPDATE. Nếu lớp đích đầy hoặc đóng, giữ nguyên lớp cũ. Hủy một hoặc nhiều mã, nếu một mã sai thì hoàn tác toàn bộ lệnh. Cấm khôi phục dòng đã hủy.
 - **R4.** Chỉ xóa vật lý dòng đã hủy. AFTER DELETE lưu OLD, người thao tác và thời điểm. Xóa dòng còn hiệu lực làm phát sinh lỗi và hoàn tác.
 - **R5.** Ghi DDL được PostgreSQL hỗ trợ tại ddl_command_end qua pg_event_trigger_ddl_commands(). Nếu thiếu chi tiết, ghi loại lệnh. Một lệnh có thể sinh nhiều dòng log.
-- **R6.** Chỉ cho phép DROP TABLE trực tiếp khi có khoảng thỏa bắt đầu ≤ thời điểm kiểm tra < kết thúc. Lịch trống đồng nghĩa với chặn. Dùng sql_drop lấy định danh từng bảng bị xóa. Khi bị từ chối, giữ thông báo P6001 và dữ liệu đọc lại vì log cùng giao dịch cũng bị hoàn tác.
+- **R6.** Chỉ cho phép xóa bảng bằng DROP TABLE, DROP SCHEMA CASCADE hoặc DROP OWNED khi có khoảng thỏa bắt đầu ≤ thời điểm kiểm tra < kết thúc. Lịch trống đồng nghĩa với chặn. Dùng sql_drop lấy định danh từng bảng bị xóa. Bỏ qua bảng tạm và schema không chứa bảng. Khi bị từ chối, giữ thông báo P6001 và dữ liệu đọc lại vì log cùng giao dịch cũng bị hoàn tác.
 
-Mô hình giới hạn trong một học kỳ, không xét trùng lịch, học phí, môn tiên quyết hoặc giới hạn tín chỉ. Trạng thái mở lớp quyết định quyền đăng ký. Khung bảo trì chỉ áp dụng cho việc xóa bảng. R6 không bao phủ TRUNCATE, DROP SCHEMA hoặc xóa từng dòng.
+Mô hình giới hạn trong một học kỳ, không xét trùng lịch, học phí, môn tiên quyết hoặc giới hạn tín chỉ. Trạng thái mở lớp quyết định quyền đăng ký. Khung bảo trì chỉ áp dụng cho việc xóa bảng. R6 không bao phủ TRUNCATE, DROP EXTENSION, DROP DATABASE hoặc xóa từng dòng.
 
 ## 4. So sánh hai loại trigger
 
@@ -42,7 +42,7 @@ Mô hình giới hạn trong một học kỳ, không xét trùng lịch, học 
 
 ## 5. Nghiệm thu
 
-1. Dựng CSDL trống và chạy 01–07. Kiểm tra 41 ca, gồm thử nghiệp vụ, DDL lỗi, hoàn tác, 4 CREATE, 4 ALTER, 2 DROP và các lần bị chặn.
+1. Dựng CSDL trống và chạy 01–07. Kiểm tra 44 ca, gồm thử nghiệp vụ, DDL lỗi, hoàn tác, 4 CREATE, 4 ALTER, 2 DROP và các lần bị chặn.
 2. Phục hồi tệp .backup vào CSDL trống khác và chạy lại 07. So sánh dữ liệu và nhật ký.
 3. [Demo 5 phút](../demo/HuongDanDemo.md) trên bản thực hành riêng. Mỗi thành viên trình bày và tập giải thích điều kiện mình phụ trách.
 4. Tổng hợp hồ sơ theo [checklist](YeuCau.md). Khi chốt, dùng cùng một phiên bản SQL, bản sao lưu và minh chứng.

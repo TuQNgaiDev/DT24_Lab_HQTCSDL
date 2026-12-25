@@ -84,3 +84,57 @@ BEGIN
     END IF;
     RAISE NOTICE 'TU06 PASS: xóa thành công và ghi đúng một dòng sql_drop';
 END $$;
+
+-- TU07–TU09 dùng tài khoản thường, không có quyền trên hai bảng quản trị.
+CREATE ROLE tu_thuong LOGIN;
+GRANT CREATE ON DATABASE drop_table_lab TO tu_thuong;
+DELETE FROM public.maintenance_windows;
+SET SESSION AUTHORIZATION tu_thuong;
+CREATE SCHEMA rieng;
+CREATE TABLE rieng.a (id integer);
+CREATE TABLE rieng.b (id integer);
+DO $$
+DECLARE
+    lenh text;
+BEGIN
+    IF has_table_privilege('public.maintenance_windows', 'SELECT')
+       OR has_table_privilege('public.ddl_audit_log', 'INSERT') THEN
+        RAISE EXCEPTION 'TU07 tài khoản thử có quyền thừa';
+    END IF;
+    FOREACH lenh IN ARRAY ARRAY['DROP TABLE rieng.a', 'DROP SCHEMA rieng CASCADE',
+                                'DROP OWNED BY tu_thuong CASCADE'] LOOP
+        BEGIN
+            EXECUTE lenh;
+            RAISE EXCEPTION 'TU07 không chặn: %', lenh;
+        EXCEPTION WHEN SQLSTATE 'P6001' THEN
+            RAISE NOTICE 'TU07 %: % (%)', lenh, SQLERRM, SQLSTATE;
+        END;
+    END LOOP;
+    IF to_regclass('rieng.a') IS NULL OR to_regclass('rieng.b') IS NULL THEN
+        RAISE EXCEPTION 'TU07 mất bảng';
+    END IF;
+    RAISE NOTICE 'TU07 PASS: chặn cả ba lệnh ngoài giờ với tài khoản thường';
+END $$;
+
+CREATE SCHEMA rong;
+DROP SCHEMA rong;
+CREATE TEMP TABLE tam (id integer);
+DROP TABLE tam;
+DO $$ BEGIN RAISE NOTICE 'TU08 PASS: schema rỗng và bảng tạm xóa được ngoài giờ'; END $$;
+
+RESET SESSION AUTHORIZATION;
+INSERT INTO public.maintenance_windows (bat_dau, ket_thuc) VALUES
+    (now() - interval '5 min', now() + interval '5 min');
+SET SESSION AUTHORIZATION tu_thuong;
+DROP SCHEMA rieng CASCADE;
+RESET SESSION AUTHORIZATION;
+DO $$
+BEGIN
+    IF to_regnamespace('rieng') IS NOT NULL OR
+       (SELECT array_agg(doi_tuong ORDER BY doi_tuong) FROM public.ddl_audit_log
+        WHERE command_tag = 'DROP SCHEMA' AND nguoi_thuc_hien = 'tu_thuong')
+       IS DISTINCT FROM ARRAY['rieng.a', 'rieng.b'] THEN
+        RAISE EXCEPTION 'TU09 thiếu bảng hoặc sai người thực hiện';
+    END IF;
+    RAISE NOTICE 'TU09 PASS: ghi đủ hai bảng, đúng người thực hiện tu_thuong';
+END $$;

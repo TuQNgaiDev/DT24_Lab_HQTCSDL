@@ -26,7 +26,7 @@ Nếu tên đã tồn tại, chọn một CSDL trống khác khi dựng lại. K
 | [04](04_procedures.sql) | Ba lệnh CALL, lấy mã đăng ký qua INOUT |
 | [05](05_functions.sql) | Tổng tín chỉ, số chỗ trống, thống kê học phần. HP03 có 5 chỗ còn mở ở HP03-A; HP03-B đóng và không cộng 15 chỗ vật lý của lớp đó |
 | [06](06_triggers.sql) | Kiểm tra thêm, sửa, xóa dòng và kiểm soát DDL |
-| [07](07_tests.sql) | 41 thông báo PASS. Sai kỳ vọng sẽ dừng với lỗi |
+| [07](07_tests.sql) | 44 thông báo PASS. Sai kỳ vọng sẽ dừng với lỗi |
 
 ## Chạy lại và demo
 
@@ -57,4 +57,11 @@ SELECT thoi_diem, nguoi_thuc_hien, command_tag, pha, doi_tuong
 FROM ddl_audit_log ORDER BY ma_nhat_ky DESC LIMIT 15;
 ```
 
-HP01 có hai lớp và 10 lượt chọn. SV01 có 14 tín chỉ, HP01-A còn một chỗ. Khi tích hợp thêm code, giữ phần tác giả và đối chiếu lại các ca trong 07 trên dữ liệu sạch.
+HP01 có hai lớp và 10 lượt chọn. SV01 có 14 tín chỉ, HP01-A còn một chỗ.
+
+## Giới hạn
+
+- Khóa dòng lớp chỉ bảo đảm không vượt sĩ số ở mức cô lập mặc định `READ COMMITTED`. Không đăng ký trong giao dịch `REPEATABLE READ`.
+- R6 chặn việc mất bảng do `DROP TABLE`, `DROP SCHEMA` và `DROP OWNED`. `TRUNCATE`, `DELETE`, `DROP EXTENSION` và `DROP DATABASE` nằm ngoài phạm vi. Superuser vẫn có thể tắt event trigger.
+
+Khi tích hợp thêm code, giữ phần tác giả và đối chiếu lại các ca trong 07 trên dữ liệu sạch.

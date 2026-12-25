@@ -4,9 +4,9 @@ BEGIN;
 SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh';
 DO $$
 BEGIN
-    IF current_database() NOT IN ('DT24_DangKyHocPhan','course_registration','course_registration_restore')
+    IF current_database() NOT IN ('course_registration','course_registration_restore')
        OR fn_so_cho_trong('HP01-A')<>1 OR fn_tong_tin_chi('SV41')<>0 THEN
-        RAISE EXCEPTION 'Cần bản thực hành DT24_DangKyHocPhan với dữ liệu mẫu ban đầu';
+        RAISE EXCEPTION 'Cần CSDL course_registration hoặc course_registration_restore với dữ liệu mẫu ban đầu';
     END IF;
 END $$;
 \echo '1. HP01-A còn một chỗ. SV41 đăng ký học phần Hệ quản trị CSDL.'

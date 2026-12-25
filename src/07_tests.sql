@@ -208,6 +208,43 @@ BEGIN
 END;
 $$;
 SELECT current_user, id, ghi_chu FROM dt24_uy.drop_test_table;
+
+-- DDL-R6-04 đến 06 | Trần Văn Tú | Lịch đang trống, tức là ngoài giờ bảo trì.
+DO $$
+BEGIN
+    BEGIN
+        DROP SCHEMA dt24_uy CASCADE;
+        RAISE EXCEPTION 'DDL-R6-04 FAIL: xóa được schema có bảng ngoài giờ';
+    EXCEPTION WHEN SQLSTATE 'P6001' THEN
+        RAISE NOTICE 'DDL-R6-04 [%] %', SQLSTATE, SQLERRM;
+    END;
+    IF (SELECT count(*) FROM dt24_uy.drop_test_table) <> 1 THEN
+        RAISE EXCEPTION 'DDL-R6-04 FAIL: dữ liệu thay đổi';
+    END IF;
+    RAISE NOTICE 'DDL-R6-04 PASS: DROP SCHEMA CASCADE bị chặn, bảng còn nguyên';
+
+    CREATE SCHEMA dt24_rong;
+    DROP SCHEMA dt24_rong;
+    CREATE TEMP TABLE bang_tam (id integer);
+    DROP TABLE bang_tam;
+    IF to_regnamespace('dt24_rong') IS NOT NULL OR to_regclass('pg_temp.bang_tam') IS NOT NULL THEN
+        RAISE EXCEPTION 'DDL-R6-05 FAIL: schema rỗng hoặc bảng tạm chưa bị xóa';
+    END IF;
+    RAISE NOTICE 'DDL-R6-05 PASS: schema rỗng và bảng tạm xóa được ngoài giờ';
+
+    INSERT INTO maintenance_windows (bat_dau, ket_thuc)
+    VALUES (clock_timestamp() - interval '5 minutes', clock_timestamp() + interval '5 minutes');
+    CREATE TABLE dt24_uy.cha (id integer) PARTITION BY RANGE (id);
+    CREATE TABLE dt24_uy.con PARTITION OF dt24_uy.cha FOR VALUES FROM (0) TO (10);
+    DROP TABLE dt24_uy.cha;
+    IF (SELECT array_agg(doi_tuong ORDER BY doi_tuong) FROM ddl_audit_log
+        WHERE transaction_id = txid_current() AND pha = 'sql_drop')
+       IS DISTINCT FROM ARRAY['dt24_uy.cha', 'dt24_uy.con'] THEN
+        RAISE EXCEPTION 'DDL-R6-06 FAIL: nhật ký không đủ bảng cha và bảng con';
+    END IF;
+    RAISE NOTICE 'DDL-R6-06 PASS: nhật ký có cả bảng cha và bảng con';
+END;
+$$;
 ROLLBACK TO truoc_thu_chan;
 -- Một cửa sổ riêng theo đồng hồ CSDL. Chỉ xóa dòng vừa tạo sau khi thử.
 INSERT INTO maintenance_windows (bat_dau, ket_thuc, mo_ta)
