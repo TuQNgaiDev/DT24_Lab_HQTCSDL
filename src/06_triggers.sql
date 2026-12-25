@@ -60,14 +60,16 @@ END $$;
 CREATE TRIGGER trg_bao_ve_dang_ky BEFORE UPDATE ON registrations
 FOR EACH ROW EXECUTE FUNCTION fn_bao_ve_dang_ky();
 
--- R4. Chỉ được xóa vật lý bản ghi đã hủy.
+-- R4. Hủy là UPDATE. Chỉ DELETE mới lưu OLD; lỗi ở AFTER hủy cả câu DELETE.
 -- Tac gia: Nguyễn Triệu Phúc Uy
 CREATE FUNCTION fn_nhat_ky_xoa_dang_ky() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.huy_luc IS NULL THEN
-        RAISE EXCEPTION 'Đăng ký % còn hiệu lực',OLD.ma_dk USING ERRCODE='23514';
+        RAISE EXCEPTION 'Đăng ký % còn hiệu lực', OLD.ma_dk USING ERRCODE = '23514';
     END IF;
-    INSERT INTO registration_deletion_log(ma_dk,anh_chup) VALUES(OLD.ma_dk,to_jsonb(OLD));
+    -- Dùng đúng bảng nhật ký của 01, kể cả khi phiên có bảng tạm cùng tên.
+    INSERT INTO public.registration_deletion_log (ma_dk, anh_chup)
+    VALUES (OLD.ma_dk, to_jsonb(OLD));
     RETURN OLD;
 END $$;
 -- Tac gia: Nguyễn Triệu Phúc Uy
@@ -84,7 +86,7 @@ BEGIN
     INSERT INTO public.ddl_audit_log
         (command_tag, pha, doi_tuong, schema_name, object_type, command)
     SELECT d.command_tag, TG_EVENT, d.object_identity, d.schema_name, d.object_type, current_query()
-    FROM pg_event_trigger_ddl_commands() AS d;
+    FROM pg_catalog.pg_event_trigger_ddl_commands() AS d;
 
     -- DROP TABLE có thể không trả dòng chi tiết. Định danh khi xóa do sql_drop ghi.
     IF NOT FOUND THEN

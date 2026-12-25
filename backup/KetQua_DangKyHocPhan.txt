@@ -9,4 +9,24 @@ Phục hồi | course_registration_restore
 Tạo backup custom bằng pg_dump -Fc từ CSDL dựng mới, phục hồi vào CSDL trống bằng pg_restore --exit-on-error --no-owner, rồi chạy lại 07. 41/41 ca PASS.
 Dump chứa 7 bảng và dữ liệu, 3 procedure, 3 hàm nghiệp vụ, hàm/trigger phụ trợ, 3 trigger bảng, 2 event trigger và dữ liệu materialized view.
 
-Kết luận: chạy mới và chạy sau phục hồi đều thành công, không có ERROR/FATAL. Log đầy đủ ở src/07_tests.sql.
+Đối chiếu của Nguyễn Triệu Phúc Uy | 25/12/2026 | Asia/Ho_Chi_Minh
+- U01: [23514] Đăng ký 205 còn hiệu lực. Dòng giữ nguyên, không có nhật ký xóa.
+- U02: Hủy chưa tạo log. DELETE lưu đúng một bản chụp OLD, tài khoản và thời điểm.
+- U-R5-02: Cột ghi_chu trùng (42701), số log trong giao dịch giữ nguyên ở 10.
+- U-R5-03: ROLLBACK TO truoc_alter hủy cả cot_tam và log tương ứng.
+- U-R5-01: 10 lệnh D01–D10 sinh 11 dòng ddl_command_end và 4 dòng sql_drop.
+  Giao dịch 1020 (nguồn) và 1110 (chạy lại sau phục hồi) cùng cho kết quả này.
+- Ngoài giờ: [P6001] R6 - Ngoài giờ bảo trì, không được DROP TABLE.
+  SELECT current_user, id, ghi_chu FROM dt24_uy.drop_test_table; → postgres | 24 | DT24.
+  Trong giờ: xóa thành công. D09 ghi tên một bảng, D10 ghi tên ba bảng ở sql_drop.
+
+Bản kiểm tra: backup/course_registration.backup (31 451 byte; tệp không đưa lên Git).
+SHA-256: E384C22ED7C0308F6615FA4A25B1F02BE08DA31448C047F1C2A8FCCC029D4336
+Trước khi chạy lại 07, dữ liệu nghiệp vụ, view (200 dòng), materialized view (40 dòng),
+3 thủ tục, 10 hàm kể cả hàm phụ, 3 trigger bảng và 2 event trigger khớp với nguồn.
+Không còn cửa sổ bảo trì hoặc nhật ký xóa thử. Cả 19 dòng ddl_audit_log gốc còn nguyên.
+Đích có thêm 1 dòng REFRESH MATERIALIZED VIEW public.mv_si_so_lop do pg_restore.
+Sau khi chạy lại 07, đích có 37 dòng DDL, gồm 20 dòng trước đó và 17 dòng mới
+(15 dòng thuộc D01–D10, 2 dòng tạo và xóa schema thử). Vẫn còn 200 đăng ký.
+
+Chi tiết: Tai_Lieu/BanGiao_Uy.md và Tai_Lieu/NhatKy_DDL_Uy.csv (giao dịch 1020).
