@@ -4,7 +4,7 @@ Nhóm xây dựng CSDL quản lý mượn–trả thiết bị phòng thực hà
 
 [Tổng quan dự án](../README.md) · [Yêu cầu](../Tai_Lieu/YeuCau.md) · [Kế hoạch](../Tai_Lieu/KeHoach.md) · [Phân công](../Tai_Lieu/PhanCong.md)
 
-**Trạng thái hiện tại.** Các tệp SQL là khung công việc. Mỗi tệp có phần `TODO`, đầu vào và tiêu chí bàn giao. Nhóm điền phần triển khai vào đúng tệp phụ trách.
+> **Trạng thái tích hợp 25/12/2026** — Đã ghép phần Hậu, Trang, Uy và Tú. Còn chờ Toàn bàn giao 3 thủ tục, trigger bảo vệ phiếu khi cập nhật và các ca kiểm thử tương ứng. Bộ kiểm thử đang có 24 ca, chưa bao gồm phần Toàn. Chạy bằng psql vì tệp 07 dùng lệnh riêng của psql. Dùng CSDL thực hành trống và tài khoản có quyền tạo event trigger.
 
 **Trước khi sửa SQL**, chuyển sang nhánh cá nhân theo [quy định Git của nhóm](../README.md#làm-việc-chung-trên-github). Chỉ push lên nhánh của mình và mở Pull Request vào `main`.
 
