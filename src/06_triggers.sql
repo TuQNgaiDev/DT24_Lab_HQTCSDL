@@ -45,6 +45,35 @@ EXECUTE FUNCTION trg_kiem_tra_cap_thiet_bi_fn();
 -- TODO (Toàn): trg_bao_ve_phieu_muon, BEFORE UPDATE trên loans.
 -- Dùng OLD/NEW để chặn đổi thiết bị trên phiếu hoặc đảo trạng thái đã trả (R3).
 
+-- R3: chặn đổi thiết bị trên phiếu hoặc đảo trạng thái phiếu đã trả về đang mượn.
+-- Tac gia: Toàn
+CREATE OR REPLACE FUNCTION trg_bao_ve_phieu_muon_fn()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.ma_thiet_bi IS DISTINCT FROM OLD.ma_thiet_bi THEN
+        RAISE EXCEPTION 'Không được phép đổi thiết bị trên phiếu % (từ % sang %)',
+            OLD.ma_phieu, OLD.ma_thiet_bi, NEW.ma_thiet_bi
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF OLD.thoi_diem_tra IS NOT NULL AND NEW.thoi_diem_tra IS NULL THEN
+        RAISE EXCEPTION 'Không được phép sửa phiếu % đã trả về trạng thái đang mượn',
+            OLD.ma_phieu
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- Tac gia: Toàn
+CREATE OR REPLACE TRIGGER trg_bao_ve_phieu_muon
+BEFORE UPDATE ON loans
+FOR EACH ROW
+EXECUTE FUNCTION trg_bao_ve_phieu_muon_fn();
+
 -- R4: lỗi từ AFTER DELETE hủy cả câu DELETE, kể cả khi xóa nhiều dòng.
 -- Tac gia: Nguyễn Triệu Phúc Uy
 CREATE OR REPLACE FUNCTION trg_nhat_ky_xoa_phieu_fn()
