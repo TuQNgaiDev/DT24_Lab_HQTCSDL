@@ -2,11 +2,11 @@ DT24 | Đăng ký học phần | PostgreSQL 18.6
 Kiểm thử độc lập trên cụm PostgreSQL tạm, ngày 2026-12-25 (giờ Việt Nam)
 
 CSDL dựng mới | course_registration
-Lệnh 01–07 hoàn tất với ON_ERROR_STOP=1. 41/41 ca PASS. Bao gồm 10 lệnh DDL D01–D10, lỗi ALTER bị bắt, rollback, DROP bị chặn ngoài giờ và DROP thành công trong giờ.
+Lệnh 01–07 hoàn tất với ON_ERROR_STOP=1. 44/44 ca PASS. Bao gồm 10 lệnh DDL D01–D10, lỗi ALTER bị bắt, rollback, DROP TABLE và DROP SCHEMA CASCADE bị chặn ngoài giờ, DROP thành công trong giờ.
 Dữ liệu mẫu sau kiểm tra: 50 sinh viên, 20 học phần, 40 lớp, 200 lượt đăng ký. Giao dịch nghiệp vụ được rollback. Nhật ký DDL được commit để đối chiếu.
 
 Phục hồi | course_registration_restore
-Tạo backup custom bằng pg_dump -Fc từ CSDL dựng mới, phục hồi vào CSDL trống bằng pg_restore --exit-on-error --no-owner, rồi chạy lại 07. 41/41 ca PASS.
+Tạo backup custom bằng pg_dump -Fc từ CSDL dựng mới, phục hồi vào CSDL trống bằng pg_restore --exit-on-error --no-owner, rồi chạy lại 07. 44/44 ca PASS.
 Dump chứa 7 bảng và dữ liệu, 3 procedure, 3 hàm nghiệp vụ, hàm/trigger phụ trợ, 3 trigger bảng, 2 event trigger và dữ liệu materialized view.
 
-Kết luận: chạy mới và chạy sau phục hồi đều thành công, không có ERROR/FATAL. Log đầy đủ ở src/07_tests.sql.
+Kết luận: chạy mới và chạy sau phục hồi đều thành công, không có ERROR/FATAL. Chạy lại src/07_tests.sql để xem thông báo của từng ca.

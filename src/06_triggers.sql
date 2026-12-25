@@ -110,29 +110,39 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
     );
 $$;
 
+-- SECURITY DEFINER để tài khoản thường không cần quyền trên hai bảng quản trị.
+-- Vì vậy phải ghi session_user: current_user trong hàm là chủ sở hữu hàm.
 -- Tac gia: Trần Văn Tú
 CREATE FUNCTION public.fn_chan_drop_table()
-RETURNS event_trigger LANGUAGE plpgsql AS $$
+RETURNS event_trigger LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
     thoi_diem timestamptz := clock_timestamp();
 BEGIN
+    -- Schema rỗng hoặc bảng tạm không làm mất dữ liệu cần bảo vệ.
+    IF NOT EXISTS (SELECT FROM pg_event_trigger_dropped_objects() AS d
+                   WHERE d.object_type = 'table' AND NOT d.is_temporary) THEN
+        RETURN;
+    END IF;
+
     IF NOT public.r6_trong_gio_bao_tri(thoi_diem) THEN
-        RAISE EXCEPTION 'R6 - Ngoài giờ bảo trì, không được DROP TABLE'
+        RAISE EXCEPTION 'R6 - Ngoài giờ bảo trì, không được xóa bảng bằng %', TG_TAG
             USING ERRCODE = 'P6001';
     END IF;
 
-    -- Một lệnh có thể xóa nhiều bảng. Bỏ qua chỉ mục và đối tượng phụ thuộc.
+    -- Ghi mọi bảng bị xóa, kể cả bảng con và bảng mất theo schema.
     INSERT INTO public.ddl_audit_log
-        (thoi_diem, command_tag, pha, doi_tuong, schema_name, object_type, command)
-    SELECT thoi_diem, TG_TAG, TG_EVENT, d.object_identity,
+        (thoi_diem, nguoi_thuc_hien, command_tag, pha, doi_tuong, schema_name, object_type, command)
+    SELECT thoi_diem, session_user, TG_TAG, TG_EVENT, d.object_identity,
            d.schema_name, d.object_type, current_query()
-    FROM pg_catalog.pg_event_trigger_dropped_objects() AS d
-    WHERE d.original AND d.object_type = 'table';
+    FROM pg_event_trigger_dropped_objects() AS d
+    WHERE d.object_type = 'table' AND NOT d.is_temporary;
 END;
 $$;
 
+-- DROP SCHEMA ... CASCADE và DROP OWNED cũng có thể xóa bảng.
 -- Tac gia: Trần Văn Tú
 CREATE EVENT TRIGGER evt_chan_drop_table
-    ON sql_drop WHEN TAG IN ('DROP TABLE')
+    ON sql_drop WHEN TAG IN ('DROP TABLE', 'DROP SCHEMA', 'DROP OWNED')
     EXECUTE FUNCTION public.fn_chan_drop_table();
 -- END TU R6

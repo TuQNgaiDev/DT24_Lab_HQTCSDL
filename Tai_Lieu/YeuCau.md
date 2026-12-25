@@ -17,7 +17,7 @@ Theo [trang 10, dòng DT24](HQTCSDL.pdf#page=10), làm thế nào để ghi nh�
 
 **Phân biệt yêu cầu và phương án nhóm chọn**
 
-| Đề quy định | Nhóm dự kiến thực hiện |
+| Đề quy định | Nhóm thực hiện |
 | --- | --- |
 | Tự chọn nghiệp vụ, tối thiểu 6 bảng | Đăng ký học phần sinh viên với 7 bảng |
 | Chặn xóa ngoài giờ bảo trì | Dùng `sql_drop` và bảng lưu giờ bảo trì. Khoảng 22 giờ đến trước 23 giờ chỉ là ví dụ |
@@ -28,7 +28,7 @@ Theo [trang 10, dòng DT24](HQTCSDL.pdf#page=10), làm thế nào để ghi nh�
 
 Theo [trang 1–2](HQTCSDL.pdf#page=1), có thể dùng lại đối tượng của phần lõi để đáp ứng trọng tâm nếu phù hợp. Nhóm cần đáp ứng đủ các thao tác và loại đối tượng dưới đây.
 
-| Hạng mục | Mức tối thiểu | Đối chiếu với tệp dự kiến |
+| Hạng mục | Mức tối thiểu | Đối chiếu với tệp |
 | --- | --- | --- |
 | Lược đồ và dữ liệu (CLO1) | ≥ 6 bảng, có khóa chính, khóa ngoại, `NOT NULL`, `CHECK`. Bảng danh mục ≥ 20 dòng, bảng giao dịch ≥ 200 dòng | 01–02. Nhóm dùng 50 sinh viên, 20 học phần, 40 lớp và 200 lượt đăng ký |
 | Truy vấn (CLO1) | ≥ 6 truy vấn nghiệp vụ, bao phủ `JOIN`, truy vấn lồng, `GROUP BY/HAVING`, phép toán tập hợp và CTE | 03. Ghi câu hỏi nghiệp vụ bên trên từng truy vấn |

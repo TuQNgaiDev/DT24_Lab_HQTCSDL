@@ -2,7 +2,7 @@
 
 [Quy tắc R1–R6](KeHoach.md) · [Tệp SQL](../src/README.md) · [Kịch bản demo](../demo/HuongDanDemo.md)
 
-Các tên trong chú thích SQL theo người phụ trách. Những thay đổi chuyển đề tài đã được ghép trong working tree và chạy lại bộ SQL. Mỗi thành viên cần tự rà phần được giao, bổ sung xác nhận cá nhân trước khi ký bảng phân công chính thức. Tỷ lệ đóng góp do nhóm thống nhất theo công việc thực tế.
+Các tên trong chú thích SQL theo người phụ trách. Mỗi thành viên cần tự rà phần được giao, bổ sung xác nhận cá nhân trước khi ký bảng phân công chính thức. Tỷ lệ đóng góp do nhóm thống nhất theo công việc thực tế.
 
 | Người phụ trách | Tệp và đối tượng | Minh chứng cần trình bày |
 | --- | --- | --- |
@@ -10,11 +10,11 @@ Các tên trong chú thích SQL theo người phụ trách. Những thay đổi 
 | Nguyễn Đức Toàn | [04](../src/04_procedures.sql), BEFORE UPDATE trong 06 | R2, R3, chuyển vào lớp đầy phải giữ chỗ cũ |
 | Nguyễn Ngô Bảo Trang | [03](../src/03_queries_views.sql), [05](../src/05_functions.sql) | T01–T10, chênh lệch giữa view và materialized view |
 | Nguyễn Triệu Phúc Uy | AFTER DELETE, ddl_command_end trong 06, tổng hợp [07](../src/07_tests.sql) | U01–U02, U-R5, nhật ký D01–D10, phục hồi |
-| Trần Văn Tú | sql_drop trong 06, ghép mã, README và demo | DDL-R6, 6 ca riêng, kiểm tra phục hồi và mã nguồn |
+| Trần Văn Tú | sql_drop trong 06, ghép mã, README và demo | DDL-R6, 9 ca riêng, kiểm tra phục hồi và mã nguồn |
 
 ## Commit nhỏ theo nhánh cá nhân
 
-Mỗi người làm phần của mình trên nhánh đã ghi trong README, chạy lệnh kiểm tra tương ứng, rồi tự commit và push. Các gợi ý bên dưới chia việc trong working tree hiện tại thành một commit dễ xem. Nếu tệp đã được nhóm trưởng cập nhật sẵn, hãy xác nhận diff đúng phần mình phụ trách rồi mới commit. Không commit trực tiếp lên `main`.
+Mỗi người làm phần của mình trên nhánh đã ghi trong README, chạy lệnh kiểm tra tương ứng, rồi tự commit và push. Không commit trực tiếp lên `main`.
 
 | Thành viên | Phần commit | Tệp gợi ý | Lệnh kiểm tra |
 | --- | --- | --- | --- |
@@ -57,9 +57,9 @@ Commit message có thể dùng `Hậu: rà soát lược đồ và dữ liệu �
 
 - Chạy [lab riêng](../lab/tu/README.md), giải thích khoảng thời gian nửa mở và lỗi P6001. Kiểm tra cùng bảng, cùng tài khoản ở hai thời điểm.
 - Ghép bộ 01–07. Duyệt phần dùng chung của tệp 06 và 07. Kiểm tra tài liệu, backup và [demo](../demo/Demo.sql).
-- Xác nhận 41 ca PASS trên CSDL dựng mới và chạy lại 07 sau khi phục hồi backup.
+- Xác nhận 44 ca PASS trên CSDL dựng mới và chạy lại 07 sau khi phục hồi backup.
 - Phụ trách mục 1, phần R6 trong mục 4, mục 5 cùng Uy, mục 6 và 7.
 
 ## Bàn giao
 
-Mỗi người gửi mã ca, câu SQL, kỳ vọng, kết quả thật và giải thích lỗi. Ghi nhật ký nhóm hằng tuần. Khi làm việc qua GitHub, dùng [nhánh cá nhân](../README.md#làm-việc-chung-trên-github) và tránh ghi đè tệp chung. Bản đang chuyển đổi được thực hiện trực tiếp ở máy local theo yêu cầu của nhóm trưởng.
+Mỗi người gửi mã ca, câu SQL, kỳ vọng, kết quả thật và giải thích lỗi. Ghi nhật ký nhóm hằng tuần. Khi làm việc qua GitHub, dùng [nhánh cá nhân](../README.md#làm-việc-chung-trên-github) và tránh ghi đè tệp chung.

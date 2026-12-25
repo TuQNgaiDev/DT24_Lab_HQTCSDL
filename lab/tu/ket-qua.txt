@@ -30,11 +30,11 @@ CREATE FUNCTION
 CREATE EVENT TRIGGER
 DO
 CREATE PROCEDURE
-psql:tests.sql:27: NOTICE:  TU01 lịch trống: R6 - Ngoài giờ bảo trì, không được DROP TABLE (P6001)
+psql:tests.sql:27: NOTICE:  TU01 lịch trống: R6 - Ngoài giờ bảo trì, không được xóa bảng bằng DROP TABLE (P6001)
 psql:tests.sql:27: NOTICE:  TU01 lịch trống PASS: giữ nguyên cả hai dòng
 CALL
 INSERT 0 1
-psql:tests.sql:30: NOTICE:  TU02 chưa đến giờ: R6 - Ngoài giờ bảo trì, không được DROP TABLE (P6001)
+psql:tests.sql:30: NOTICE:  TU02 chưa đến giờ: R6 - Ngoài giờ bảo trì, không được xóa bảng bằng DROP TABLE (P6001)
 psql:tests.sql:30: NOTICE:  TU02 chưa đến giờ PASS: giữ nguyên cả hai dòng
 CALL
  id |       ten
@@ -44,7 +44,7 @@ CALL
 (2 rows)
 
 UPDATE 1
-psql:tests.sql:34: NOTICE:  TU03 đã hết giờ: R6 - Ngoài giờ bảo trì, không được DROP TABLE (P6001)
+psql:tests.sql:34: NOTICE:  TU03 đã hết giờ: R6 - Ngoài giờ bảo trì, không được xóa bảng bằng DROP TABLE (P6001)
 psql:tests.sql:34: NOTICE:  TU03 đã hết giờ PASS: giữ nguyên cả hai dòng
 CALL
 psql:tests.sql:48: NOTICE:  TU04 PASS: nhận 22 giờ, loại 23 giờ
@@ -52,7 +52,7 @@ DO
 UPDATE 1
             gio_thu            |            bat_dau            |           ket_thuc
 -------------------------------+-------------------------------+-------------------------------
- 2026-12-25 13:21:25.211234+07 | 2026-12-25 13:16:25.211147+07 | 2026-12-25 13:26:25.211147+07
+ 2026-12-25 15:25:49.208867+07 | 2026-12-25 15:20:49.208759+07 | 2026-12-25 15:30:49.208759+07
 (1 row)
 
 BEGIN
@@ -69,4 +69,36 @@ DO
 
 DROP TABLE
 psql:tests.sql:86: NOTICE:  TU06 PASS: xóa thành công và ghi đúng một dòng sql_drop
+DO
+CREATE ROLE
+GRANT
+DELETE 1
+SET
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+psql:tests.sql:117: NOTICE:  TU07 DROP TABLE rieng.a: R6 - Ngoài giờ bảo trì, không được xóa bảng bằng DROP TABLE (P6001)
+psql:tests.sql:117: NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to table rieng.a
+drop cascades to table rieng.b
+psql:tests.sql:117: NOTICE:  TU07 DROP SCHEMA rieng CASCADE: R6 - Ngoài giờ bảo trì, không được xóa bảng bằng DROP SCHEMA (P6001)
+psql:tests.sql:117: WARNING:  no privileges could be revoked for "drop_table_lab"
+psql:tests.sql:117: NOTICE:  TU07 DROP OWNED BY tu_thuong CASCADE: R6 - Ngoài giờ bảo trì, không được xóa bảng bằng DROP OWNED (P6001)
+psql:tests.sql:117: NOTICE:  TU07 PASS: chặn cả ba lệnh ngoài giờ với tài khoản thường
+DO
+CREATE SCHEMA
+DROP SCHEMA
+CREATE TABLE
+DROP TABLE
+psql:tests.sql:123: NOTICE:  TU08 PASS: schema rỗng và bảng tạm xóa được ngoài giờ
+DO
+RESET
+INSERT 0 1
+SET
+psql:tests.sql:129: NOTICE:  drop cascades to 2 other objects
+DETAIL:  drop cascades to table rieng.a
+drop cascades to table rieng.b
+DROP SCHEMA
+RESET
+psql:tests.sql:140: NOTICE:  TU09 PASS: ghi đủ hai bảng, đúng người thực hiện tu_thuong
 DO

@@ -25,7 +25,7 @@ SV41 chưa có tín chỉ. HP01 là môn Hệ quản trị cơ sở dữ liệu,
 
 ## Phạm vi
 
-Một học kỳ, 50 sinh viên, 20 học phần, 40 lớp và 200 lượt đăng ký giả lập. Có 6 truy vấn, 2 khung nhìn, 3 thủ tục, 3 hàm nghiệp vụ, 3 trigger bảng và 2 event trigger. Bộ thử chung gồm 41 ca. [Bộ thử riêng của Tú](lab/tu/README.md) kiểm tra thêm 6 tình huống về giờ bảo trì.
+Một học kỳ, 50 sinh viên, 20 học phần, 40 lớp và 200 lượt đăng ký giả lập. Có 6 truy vấn, 2 khung nhìn, 3 thủ tục, 3 hàm nghiệp vụ, 3 trigger bảng và 2 event trigger. Bộ thử chung gồm 44 ca. [Bộ thử riêng của Tú](lab/tu/README.md) kiểm tra thêm 9 tình huống về giờ bảo trì và quyền tài khoản.
 
 ## Làm việc chung trên GitHub
 
