@@ -1,5 +1,5 @@
 -- DT24 | Tổng hợp kiểm thử: Nguyễn Triệu Phúc Uy. Chạy bằng psql sau 01–06.
--- Mã ca, lệnh, kỳ vọng và kết quả thật xem thêm Tai_Lieu/BanGiao_Uy.md.
+-- Chạy trên CSDL thực hành. Lưu đầu ra psql để đối chiếu mã ca và kết quả.
 -- Mỗi đối tượng cần cả ca hợp lệ và vi phạm. Cảnh báo CHỜ GHÉP không tính là đạt.
 \set ON_ERROR_STOP on
 BEGIN;
@@ -458,10 +458,7 @@ BEGIN
 END;
 $$;
 
--- R6 | Tú và Uy | Chỉ thử chặn khi đã có evt_chan_drop_table của Tú.
-SELECT EXISTS (SELECT FROM pg_event_trigger WHERE evtname = 'evt_chan_drop_table') AS co_r6
-\gset
-\if :co_r6
+-- R6 | Tú và Uy | Thiếu trigger phải làm ca thử thất bại.
 SAVEPOINT truoc_thu_chan;
 -- Cô lập lịch của ca thử trong giao dịch. Khôi phục trước D09.
 DELETE FROM maintenance_windows;
@@ -481,8 +478,7 @@ BEGIN
         BEGIN
             DROP TABLE dt24_uy.drop_test_table;
             RAISE EXCEPTION '% FAIL: xóa được bảng ngoài giờ', v_ca;
-        EXCEPTION WHEN raise_exception OR check_violation OR insufficient_privilege THEN
-            IF SQLERRM !~* '(bảo trì|bao tri|maintenance (window|period|hours))' THEN RAISE; END IF;
+        EXCEPTION WHEN SQLSTATE 'P6001' THEN
             RAISE NOTICE '% | % | [%, %) | [%] %', v_ca, clock_timestamp(),
                 v_bat_dau, v_ket_thuc, SQLSTATE, SQLERRM;
         END;
@@ -499,10 +495,6 @@ END;
 $$;
 SELECT current_user, id, ghi_chu FROM dt24_uy.drop_test_table;
 ROLLBACK TO truoc_thu_chan;
-\else
-\echo 'CHỜ GHÉP (Tú) | Chưa có evt_chan_drop_table. D09–D10 chỉ kiểm tra R5.'
-\endif
-
 -- Một cửa sổ riêng theo đồng hồ CSDL. Chỉ xóa dòng vừa tạo sau khi thử.
 INSERT INTO maintenance_windows (bat_dau, ket_thuc, mo_ta)
 VALUES (now() - interval '5 minutes', clock_timestamp() + interval '5 minutes', 'DT24 D09–D10')
@@ -541,20 +533,18 @@ BEGIN
     END IF;
     RAISE NOTICE 'U-R5-01 PASS: 10 lệnh D01–D10 khớp nhật ký ddl_command_end';
 
-    IF EXISTS (SELECT FROM pg_event_trigger WHERE evtname = 'evt_chan_drop_table') THEN
-        IF EXISTS (
-            SELECT FROM (VALUES ('dt24_uy.drop_test_table'), ('dt24_uy.may'),
-                                ('dt24_uy.nhom'), ('dt24_uy.nguoi')) AS d(bang)
-            WHERE to_regclass(d.bang) IS NOT NULL OR NOT EXISTS (
-                SELECT FROM ddl_audit_log WHERE transaction_id = txid_current() AND pha = 'sql_drop'
-                  AND command_tag = 'DROP TABLE' AND doi_tuong = d.bang
-                  AND nguoi_thuc_hien = current_user
-            )
-        ) THEN
-            RAISE EXCEPTION 'DDL-R6-03 FAIL: bảng còn tồn tại hoặc thiếu nhật ký sql_drop';
-        END IF;
-        RAISE NOTICE 'DDL-R6-03 PASS: trong giờ xóa được bảng, có nhật ký sql_drop';
+    IF EXISTS (
+        SELECT FROM (VALUES ('dt24_uy.drop_test_table'), ('dt24_uy.may'),
+                            ('dt24_uy.nhom'), ('dt24_uy.nguoi')) AS d(bang)
+        WHERE to_regclass(d.bang) IS NOT NULL OR NOT EXISTS (
+            SELECT FROM ddl_audit_log WHERE transaction_id = txid_current() AND pha = 'sql_drop'
+              AND command_tag = 'DROP TABLE' AND doi_tuong = d.bang
+              AND nguoi_thuc_hien = current_user
+        )
+    ) THEN
+        RAISE EXCEPTION 'DDL-R6-03 FAIL: bảng còn tồn tại hoặc thiếu nhật ký sql_drop';
     END IF;
+    RAISE NOTICE 'DDL-R6-03 PASS: trong giờ xóa được bảng, có nhật ký sql_drop';
 END;
 $$;
 SELECT ma_nhat_ky, thoi_diem, nguoi_thuc_hien, command_tag, pha, doi_tuong, command

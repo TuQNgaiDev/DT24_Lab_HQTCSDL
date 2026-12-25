@@ -94,10 +94,43 @@ CREATE EVENT TRIGGER evt_ghi_nhat_ky_ddl
 ON ddl_command_end
 EXECUTE FUNCTION evt_ghi_nhat_ky_ddl_fn();
 
--- TODO (Tú): evt_chan_drop_table tại sql_drop, lọc TAG 'DROP TABLE'.
--- Kiểm tra giờ CSDL nằm trong [bat_dau, ket_thuc). Ngoài khung thì phát lỗi
--- để hủy lệnh. Trong khung, lấy định danh đối tượng bằng
--- pg_event_trigger_dropped_objects() để ghi nhật ký (R6).
+-- BEGIN TU R6
+-- R6: nhận thời điểm bắt đầu, loại thời điểm kết thúc. Lịch trống trả false.
+-- Tac gia: Trần Văn Tú
+CREATE FUNCTION public.r6_trong_gio_bao_tri(t timestamptz)
+RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.maintenance_windows AS w
+        WHERE w.bat_dau <= $1 AND $1 < w.ket_thuc
+    );
+$$;
+
+-- Tac gia: Trần Văn Tú
+CREATE FUNCTION public.fn_chan_drop_table()
+RETURNS event_trigger LANGUAGE plpgsql AS $$
+DECLARE
+    thoi_diem timestamptz := clock_timestamp();
+BEGIN
+    IF NOT public.r6_trong_gio_bao_tri(thoi_diem) THEN
+        RAISE EXCEPTION 'R6 - Ngoài giờ bảo trì, không được DROP TABLE'
+            USING ERRCODE = 'P6001';
+    END IF;
+
+    -- Một lệnh có thể xóa nhiều bảng. Bỏ qua chỉ mục và đối tượng phụ thuộc.
+    INSERT INTO public.ddl_audit_log
+        (thoi_diem, command_tag, pha, doi_tuong, schema_name, object_type, command)
+    SELECT thoi_diem, TG_TAG, TG_EVENT, d.object_identity,
+           d.schema_name, d.object_type, current_query()
+    FROM pg_catalog.pg_event_trigger_dropped_objects() AS d
+    WHERE d.original AND d.object_type = 'table';
+END;
+$$;
+
+-- Tac gia: Trần Văn Tú
+CREATE EVENT TRIGGER evt_chan_drop_table
+    ON sql_drop WHEN TAG IN ('DROP TABLE')
+    EXECUTE FUNCTION public.fn_chan_drop_table();
+-- END TU R6
 
 -- Bàn giao: 3 trigger bảng, 2 event trigger, các hàm xử lý tương ứng
 -- và ít nhất một ca hợp lệ cùng một ca vi phạm cho từng trigger.

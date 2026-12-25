@@ -1,0 +1,75 @@
+SET
+ current_database | current_setting | current_user
+------------------+-----------------+--------------
+ drop_table_lab   | 18.6 (Homebrew) | tu_lab
+(1 row)
+
+DO
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+INSERT 0 2
+ id |    ten
+----+-----------
+  1 | Máy chiếu
+  2 | Loa
+(2 rows)
+
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE EVENT TRIGGER
+DO
+CREATE PROCEDURE
+psql:tests.sql:27: NOTICE:  TU01 lịch trống: R6 - Ngoài giờ bảo trì, không được DROP TABLE (P6001)
+psql:tests.sql:27: NOTICE:  TU01 lịch trống PASS: giữ nguyên cả hai dòng
+CALL
+INSERT 0 1
+psql:tests.sql:30: NOTICE:  TU02 chưa đến giờ: R6 - Ngoài giờ bảo trì, không được DROP TABLE (P6001)
+psql:tests.sql:30: NOTICE:  TU02 chưa đến giờ PASS: giữ nguyên cả hai dòng
+CALL
+ id |    ten
+----+-----------
+  1 | Máy chiếu
+  2 | Loa
+(2 rows)
+
+UPDATE 1
+psql:tests.sql:34: NOTICE:  TU03 đã hết giờ: R6 - Ngoài giờ bảo trì, không được DROP TABLE (P6001)
+psql:tests.sql:34: NOTICE:  TU03 đã hết giờ PASS: giữ nguyên cả hai dòng
+CALL
+psql:tests.sql:48: NOTICE:  TU04 PASS: nhận 22 giờ, loại 23 giờ
+DO
+UPDATE 1
+            gio_thu            |            bat_dau            |           ket_thuc
+-------------------------------+-------------------------------+-------------------------------
+ 2026-12-25 09:03:09.960231+07 | 2026-12-25 08:58:09.960127+07 | 2026-12-25 09:08:09.960127+07
+(1 row)
+
+BEGIN
+DROP TABLE
+DO
+ROLLBACK
+psql:tests.sql:71: NOTICE:  TU05 PASS: ROLLBACK khôi phục bảng và hai dòng
+DO
+ id |    ten
+----+-----------
+  1 | Máy chiếu
+  2 | Loa
+(2 rows)
+
+DROP TABLE
+psql:tests.sql:86: NOTICE:  TU06 PASS: xóa thành công và ghi đúng một dòng sql_drop
+DO
