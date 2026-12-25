@@ -72,6 +72,17 @@ BEGIN
         SET huy_luc = dang_ky_luc - interval '1 minute' WHERE ma_sv='SV01' AND ma_hp='HP01'$q$, '23514');
     PERFORM pg_temp.chan('H13e pha ddl_audit_log sai', $q$INSERT INTO ddl_audit_log(command_tag,pha)
         VALUES('CREATE TABLE','invalid')$q$, '23514');
+    -- H14a–H14b | R1 (BEFORE UPDATE course_classes): HP01-A đang có 10 người,
+    -- hạ xuống 10 được, xuống 9 bị chặn (23514), sau đó trả lại 11 cho các ca sau.
+    UPDATE course_classes SET si_so_toi_da=10 WHERE ma_lop='HP01-A';
+    PERFORM pg_temp.dung('H14a hạ sĩ số tối đa bằng sĩ số hiện tại (HP01-A -> 10)',
+        (SELECT si_so_toi_da=10 FROM course_classes WHERE ma_lop='HP01-A'));
+    PERFORM pg_temp.chan('H14b hạ sĩ số tối đa dưới sĩ số hiện tại (HP01-A -> 9)',
+        $q$UPDATE course_classes SET si_so_toi_da=9 WHERE ma_lop='HP01-A'$q$, '23514');
+    UPDATE course_classes SET si_so_toi_da=11 WHERE ma_lop='HP01-A';
+    IF (SELECT si_so_toi_da FROM course_classes WHERE ma_lop='HP01-A') <> 11 THEN
+        RAISE EXCEPTION 'H14 FAIL: không khôi phục được si_so_toi_da của HP01-A về 11';
+    END IF;
 
     PERFORM pg_temp.dung('T01 tín chỉ',fn_tong_tin_chi('SV01')=14 AND fn_tong_tin_chi('SV41')=0);
     PERFORM pg_temp.chan('T02 SV sai',$q$SELECT fn_tong_tin_chi('SV99')$q$,'22023');
