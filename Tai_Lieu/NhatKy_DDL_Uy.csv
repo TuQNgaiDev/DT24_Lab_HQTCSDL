@@ -1,0 +1,16 @@
+ma_ca,ma_nhat_ky,thoi_diem,nguoi_thuc_hien,command_tag,pha,doi_tuong,schema_name,object_type,command,transaction_id
+D01,7,2026-12-25 15:36:13.11444+07,postgres,CREATE TABLE,ddl_command_end,dt24_uy.drop_test_table,dt24_uy,table,/* D01 */ CREATE TABLE dt24_uy.drop_test_table (id integer PRIMARY KEY);,1020
+D01,8,2026-12-25 15:36:13.114461+07,postgres,CREATE INDEX,ddl_command_end,dt24_uy.drop_test_table_pkey,dt24_uy,index,/* D01 */ CREATE TABLE dt24_uy.drop_test_table (id integer PRIMARY KEY);,1020
+D02,9,2026-12-25 15:36:13.115248+07,postgres,CREATE TABLE,ddl_command_end,dt24_uy.hoc_phan,dt24_uy,table,/* D02 */ CREATE TABLE dt24_uy.hoc_phan (id integer);,1020
+D03,10,2026-12-25 15:36:13.115893+07,postgres,CREATE TABLE,ddl_command_end,dt24_uy.lop,dt24_uy,table,/* D03 */ CREATE TABLE dt24_uy.lop (id integer);,1020
+D04,11,2026-12-25 15:36:13.116542+07,postgres,CREATE TABLE,ddl_command_end,dt24_uy.sinh_vien,dt24_uy,table,/* D04 */ CREATE TABLE dt24_uy.sinh_vien (id integer);,1020
+D05,12,2026-12-25 15:36:13.117968+07,postgres,ALTER TABLE,ddl_command_end,dt24_uy.drop_test_table,dt24_uy,table,/* D05 */ ALTER TABLE dt24_uy.drop_test_table ADD COLUMN ghi_chu text;,1020
+D06,13,2026-12-25 15:36:13.119106+07,postgres,ALTER TABLE,ddl_command_end,dt24_uy.hoc_phan,dt24_uy,table,/* D06 */ ALTER TABLE dt24_uy.hoc_phan ADD COLUMN ten_hoc_phan text;,1020
+D07,14,2026-12-25 15:36:13.120525+07,postgres,ALTER TABLE,ddl_command_end,dt24_uy.lop,dt24_uy,table,/* D07 */ ALTER TABLE dt24_uy.lop ADD COLUMN ten_lop text;,1020
+D08,15,2026-12-25 15:36:13.121733+07,postgres,ALTER TABLE,ddl_command_end,dt24_uy.sinh_vien,dt24_uy,table,/* D08 */ ALTER TABLE dt24_uy.sinh_vien ADD COLUMN ho_ten text;,1020
+D09,17,2026-12-25 15:36:13.138772+07,postgres,DROP TABLE,sql_drop,dt24_uy.drop_test_table,dt24_uy,table,/* D09 */ DROP TABLE dt24_uy.drop_test_table;,1020
+D09,18,2026-12-25 15:36:13.139001+07,postgres,DROP TABLE,ddl_command_end,,,,/* D09 */ DROP TABLE dt24_uy.drop_test_table;,1020
+D10,19,2026-12-25 15:36:13.139557+07,postgres,DROP TABLE,sql_drop,dt24_uy.sinh_vien,dt24_uy,table,"/* D10 */ DROP TABLE dt24_uy.hoc_phan, dt24_uy.lop, dt24_uy.sinh_vien;",1020
+D10,20,2026-12-25 15:36:13.139557+07,postgres,DROP TABLE,sql_drop,dt24_uy.lop,dt24_uy,table,"/* D10 */ DROP TABLE dt24_uy.hoc_phan, dt24_uy.lop, dt24_uy.sinh_vien;",1020
+D10,21,2026-12-25 15:36:13.139557+07,postgres,DROP TABLE,sql_drop,dt24_uy.hoc_phan,dt24_uy,table,"/* D10 */ DROP TABLE dt24_uy.hoc_phan, dt24_uy.lop, dt24_uy.sinh_vien;",1020
+D10,22,2026-12-25 15:36:13.13971+07,postgres,DROP TABLE,ddl_command_end,,,,"/* D10 */ DROP TABLE dt24_uy.hoc_phan, dt24_uy.lop, dt24_uy.sinh_vien;",1020

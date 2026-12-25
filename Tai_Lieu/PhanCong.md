@@ -6,7 +6,7 @@ Các tên trong chú thích SQL theo người phụ trách. Mỗi thành viên c
 
 | Người phụ trách | Tệp và đối tượng | Minh chứng cần trình bày |
 | --- | --- | --- |
-| Lê Trung Hậu | [01](../src/01_schema.sql), [02](../src/02_data.sql), kiểm tra lớp và BEFORE INSERT trong [06](../src/06_triggers.sql) | H01–H07, ERD, kiểm tra lớp đầy và lớp đóng |
+| Lê Trung Hậu | [01](../src/01_schema.sql), [02](../src/02_data.sql), kiểm tra lớp và BEFORE INSERT trong [06](../src/06_triggers.sql) | H01–H13e, ERD, kiểm tra lớp đầy và lớp đóng |
 | Nguyễn Đức Toàn | [04](../src/04_procedures.sql), BEFORE UPDATE trong 06 | R2, R3, chuyển vào lớp đầy phải giữ chỗ cũ |
 | Nguyễn Ngô Bảo Trang | [03](../src/03_queries_views.sql), [05](../src/05_functions.sql) | T01–T10, chênh lệch giữa view và materialized view |
 | Nguyễn Triệu Phúc Uy | AFTER DELETE, ddl_command_end trong 06, tổng hợp [07](../src/07_tests.sql) | U01–U02, U-R5, nhật ký D01–D10, phục hồi |
@@ -18,7 +18,7 @@ Mỗi người làm phần của mình trên nhánh đã ghi trong README, chạ
 
 | Thành viên | Phần commit | Tệp gợi ý | Lệnh kiểm tra |
 | --- | --- | --- | --- |
-| Lê Trung Hậu | Rà lược đồ, dữ liệu 50 sinh viên/20 học phần/40 lớp/200 đăng ký và ca H01–H07 | `src/01_schema.sql`, `src/02_data.sql`, phần Hậu trong `src/06_triggers.sql`, `Tai_Lieu/BanGiao_Hau.md` | Chạy 01–02, rồi 07 trên CSDL trống |
+| Lê Trung Hậu | Rà lược đồ, dữ liệu 50 sinh viên/20 học phần/40 lớp/200 đăng ký và ca H01–H13e | `src/01_schema.sql`, `src/02_data.sql`, phần Hậu trong `src/06_triggers.sql`, `Tai_Lieu/BanGiao_Hau.md` | Chạy 01–02, rồi 07 trên CSDL trống |
 | Nguyễn Đức Toàn | Rà ba thủ tục, rollback danh sách hủy và ca chuyển lớp | `src/04_procedures.sql`, phần BEFORE UPDATE trong `src/06_triggers.sql`, các ca R2/R3 trong `src/07_tests.sql` | Chạy 01–07; kiểm tra R3-03 và R3-08 |
 | Nguyễn Ngô Bảo Trang | Rà sáu truy vấn, hai view, ba hàm và số liệu mô tả | `src/03_queries_views.sql`, `src/05_functions.sql`, `Tai_Lieu/HuongDan_Trang.md` | Chạy 01–05 và 07; đối chiếu Q1–Q6, T01–T10 |
 | Nguyễn Triệu Phúc Uy | Rà AFTER DELETE, nhật ký DDL, D01–D10 và bản backup | phần Uy trong `src/06_triggers.sql`, phần U/R5 trong `src/07_tests.sql`, `backup/KetQua_DangKyHocPhan.txt` | Chạy 01–07; xác nhận U01–U02, U-R5 và 10 lệnh DDL |
@@ -57,7 +57,7 @@ Commit message có thể dùng `Hậu: rà soát lược đồ và dữ liệu �
 
 - Chạy [lab riêng](../lab/tu/README.md), giải thích khoảng thời gian nửa mở và lỗi P6001. Kiểm tra cùng bảng, cùng tài khoản ở hai thời điểm.
 - Ghép bộ 01–07. Duyệt phần dùng chung của tệp 06 và 07. Kiểm tra tài liệu, backup và [demo](../demo/Demo.sql).
-- Xác nhận 44 ca PASS trên CSDL dựng mới và chạy lại 07 sau khi phục hồi backup.
+- Xác nhận 54 ca PASS trên CSDL dựng mới và chạy lại 07 sau khi phục hồi backup.
 - Phụ trách mục 1, phần R6 trong mục 4, mục 5 cùng Uy, mục 6 và 7.
 
 ## Bàn giao

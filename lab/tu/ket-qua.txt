@@ -8,10 +8,12 @@ DO
 CREATE TABLE
 CREATE TABLE
 CREATE TABLE
+CREATE INDEX
 CREATE TABLE
 CREATE INDEX
 CREATE INDEX
 CREATE TABLE
+CREATE INDEX
 CREATE TABLE
 CREATE INDEX
 CREATE TABLE
@@ -52,7 +54,7 @@ DO
 UPDATE 1
             gio_thu            |            bat_dau            |           ket_thuc
 -------------------------------+-------------------------------+-------------------------------
- 2026-12-25 15:25:49.208867+07 | 2026-12-25 15:20:49.208759+07 | 2026-12-25 15:30:49.208759+07
+ 2026-12-25 16:39:39.338195+07 | 2026-12-25 16:34:39.338092+07 | 2026-12-25 16:44:39.338092+07
 (1 row)
 
 BEGIN

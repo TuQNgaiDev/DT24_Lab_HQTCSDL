@@ -25,6 +25,7 @@ DECLARE
     a bigint;
     b bigint;
     truoc jsonb;
+    bat_dau_xoa timestamptz;
 BEGIN
     PERFORM pg_temp.dung('H01 dữ liệu mẫu', (SELECT count(*)=50 FROM students)
         AND (SELECT count(*)=20 FROM subjects) AND (SELECT count(*)=40 FROM course_classes)
@@ -97,7 +98,19 @@ BEGIN
     PERFORM pg_temp.dung('R3-04 giữ lớp cũ',(SELECT ma_lop='HP02-B' FROM registrations WHERE ma_dk=b));
     PERFORM pg_temp.chan('R3-05 đổi SV',format('UPDATE registrations SET ma_sv=%L WHERE ma_dk=%s','SV42',a),'23514');
     PERFORM pg_temp.chan('R3-06 hủy tương lai',format('UPDATE registrations SET huy_luc=now()+interval ''1 day'' WHERE ma_dk=%s',a),'23514');
-    PERFORM pg_temp.chan('U01 xóa đăng ký còn hiệu lực',format('DELETE FROM registrations WHERE ma_dk=%s',a),'23514');
+
+    -- U01 | R4: phải nhận 23514, giữ nguyên cả dòng và không ghi nhật ký xóa.
+    SELECT to_jsonb(r) INTO STRICT truoc FROM registrations r WHERE ma_dk=a AND huy_luc IS NULL;
+    BEGIN
+        DELETE FROM registrations WHERE ma_dk=a;
+        RAISE EXCEPTION 'U01 FAIL: xóa được đăng ký còn hiệu lực';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'U01 [%] %', SQLSTATE, SQLERRM;
+    END;
+    PERFORM pg_temp.dung('U01 giữ nguyên đăng ký còn hiệu lực, không ghi log',
+        EXISTS (SELECT FROM registrations r WHERE ma_dk=a AND to_jsonb(r)=truoc)
+        AND NOT EXISTS (SELECT FROM public.registration_deletion_log WHERE ma_dk=a));
+
     PERFORM pg_temp.chan('R3-07 mã sai trong danh sách',format('CALL sp_huy_dang_ky(ARRAY[%s,-1]::bigint[])',a),'P0002');
     PERFORM pg_temp.dung('R3-08 hoàn tác cả danh sách',fn_tong_tin_chi('SV41')=6);
     CALL sp_huy_dang_ky(ARRAY[a,b]);
@@ -105,10 +118,20 @@ BEGIN
     PERFORM pg_temp.chan('R3-10 hủy lặp',format('CALL sp_huy_dang_ky(ARRAY[%s]::bigint[])',a),'P0002');
     PERFORM pg_temp.chan('R3-11 mở lại',format('UPDATE registrations SET huy_luc=NULL WHERE ma_dk=%s',a),'23514');
     PERFORM pg_temp.chan('R3-12 chuyển sau hủy',format('CALL sp_chuyen_lop(%s,%L)',a,'HP01-A'),'22023');
-    SELECT to_jsonb(r) INTO STRICT truoc FROM registrations r WHERE ma_dk=a;
+
+    -- U02 | R4: hủy chỉ UPDATE huy_luc; DELETE mới tạo đúng một bản chụp OLD.
+    SELECT to_jsonb(r) INTO STRICT truoc FROM registrations r WHERE ma_dk=a AND huy_luc IS NOT NULL;
+    IF EXISTS (SELECT FROM public.registration_deletion_log WHERE ma_dk IN (a,b)) THEN
+        RAISE EXCEPTION 'U02 FAIL: đã có nhật ký xóa ngay sau khi hủy';
+    END IF;
+    bat_dau_xoa := clock_timestamp();
     DELETE FROM registrations WHERE ma_dk=a;
-    PERFORM pg_temp.dung('U02 lưu OLD',(SELECT count(*)=1 FROM registration_deletion_log
-        WHERE ma_dk=a AND anh_chup=truoc AND nguoi_xoa=current_user));
+    PERFORM pg_temp.dung('U02 xóa đăng ký đã hủy, lưu đúng OLD, người và thời điểm',
+        NOT EXISTS (SELECT FROM registrations WHERE ma_dk=a)
+        AND (SELECT count(*)=1 AND bool_and(anh_chup=truoc AND nguoi_xoa=current_user
+                AND thoi_diem_xoa BETWEEN bat_dau_xoa AND clock_timestamp())
+             FROM public.registration_deletion_log WHERE ma_dk=a));
+
     CALL sp_dang_ky('SV41','HP02-B',p_ma_dk=>a);
     PERFORM pg_temp.dung('R2-04 đăng ký lại sau hủy',a<>b AND fn_tong_tin_chi('SV41')=3);
 END $$;
@@ -153,9 +176,12 @@ SAVEPOINT truoc_alter;
 /* U-R5-03 */ ALTER TABLE dt24_uy.hoc_phan ADD COLUMN cot_tam integer;
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM ddl_audit_log WHERE transaction_id = txid_current()
-                   AND pha = 'ddl_command_end' AND command LIKE '/* U-R5-03 */ ALTER TABLE%') THEN
-        RAISE EXCEPTION 'U-R5-03 FAIL: thiếu nhật ký trước ROLLBACK';
+    IF NOT EXISTS (SELECT FROM information_schema.columns WHERE table_schema = 'dt24_uy'
+                   AND table_name = 'hoc_phan' AND column_name = 'cot_tam')
+       OR NOT EXISTS (SELECT FROM ddl_audit_log WHERE transaction_id = txid_current()
+                      AND pha = 'ddl_command_end' AND doi_tuong = 'dt24_uy.hoc_phan'
+                      AND command LIKE '/* U-R5-03 */ ALTER TABLE%') THEN
+        RAISE EXCEPTION 'U-R5-03 FAIL: thiếu cột hoặc nhật ký trước ROLLBACK';
     END IF;
 END;
 $$;
@@ -261,6 +287,8 @@ DELETE FROM maintenance_windows WHERE ma_cua_so = :cua_so_thu;
 DO $$
 DECLARE
     v_thieu text;
+    v_so_dong integer;
+    v_so_lenh integer;
 BEGIN
     WITH ky_vong (ma, tag, bang) AS (VALUES
         ('D01', 'CREATE TABLE', 'drop_test_table'), ('D02', 'CREATE TABLE', 'hoc_phan'),
@@ -282,7 +310,20 @@ BEGIN
     IF v_thieu IS NOT NULL THEN
         RAISE EXCEPTION 'U-R5-01 FAIL: thiếu hoặc sai nhật ký %', v_thieu;
     END IF;
-    RAISE NOTICE 'U-R5-01 PASS: 10 lệnh D01–D10 khớp nhật ký ddl_command_end';
+    -- D01 tạo cả bảng và chỉ mục. D09, D10 mỗi lệnh có một dòng ở pha cuối.
+    SELECT count(DISTINCT command), count(*) INTO v_so_lenh, v_so_dong
+    FROM ddl_audit_log
+    WHERE transaction_id = txid_current() AND pha = 'ddl_command_end' AND command LIKE '/* D%';
+    IF v_so_lenh <> 10 OR v_so_dong <> 11 OR NOT EXISTS (
+        SELECT FROM ddl_audit_log WHERE transaction_id = txid_current()
+          AND pha = 'ddl_command_end' AND command LIKE '/* D01 */ CREATE TABLE%'
+          AND command_tag = 'CREATE INDEX' AND object_type = 'index'
+          AND doi_tuong = 'dt24_uy.drop_test_table_pkey' AND nguoi_thuc_hien = current_user
+    ) THEN
+        RAISE EXCEPTION 'U-R5-01 FAIL: cần 10 lệnh, 11 dòng gồm chỉ mục D01; nhận % lệnh, % dòng',
+            v_so_lenh, v_so_dong;
+    END IF;
+    RAISE NOTICE 'U-R5-01 PASS: % lệnh D01–D10, % dòng ddl_command_end', v_so_lenh, v_so_dong;
 
     IF EXISTS (
         SELECT FROM (VALUES ('dt24_uy.drop_test_table'), ('dt24_uy.hoc_phan'),
@@ -298,7 +339,8 @@ BEGIN
     RAISE NOTICE 'DDL-R6-03 PASS: trong giờ xóa được bảng, có nhật ký sql_drop';
 END;
 $$;
-SELECT ma_nhat_ky, thoi_diem, nguoi_thuc_hien, command_tag, pha, doi_tuong, command
+SELECT substring(command FROM 4 FOR 3) AS ma_ca, ma_nhat_ky, thoi_diem, nguoi_thuc_hien,
+       command_tag, pha, doi_tuong, command, transaction_id
 FROM ddl_audit_log
 WHERE transaction_id = txid_current() AND (command LIKE '/* D%' OR pha = 'sql_drop')
 ORDER BY ma_nhat_ky;
