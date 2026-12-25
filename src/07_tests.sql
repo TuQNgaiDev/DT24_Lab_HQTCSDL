@@ -1,29 +1,9 @@
--- DT24 | Ca kiểm thử và kịch bản demo
--- Phụ trách tổng hợp: Uy. Mỗi thành viên cung cấp ca cho phần mình.
--- Đầu vào: 01_schema.sql đến 06_triggers.sql đã chạy xong trên CSDL thử.
-
--- Mẫu ghi ca: Mã ca | Quy tắc R | Tác giả | Lệnh SQL | Kỳ vọng | Thực tế
--- Mục tiêu: ≥ 22 ca cho 3 thủ tục, 3 hàm, 3 trigger bảng và 2 event trigger.
--- Mỗi đối tượng có ít nhất một ca hợp lệ và một ca vi phạm.
--- TODO (Toàn): Kiểm tra 3 CALL và trigger cập nhật, gồm mượn thiết bị
--- đang bận, gia hạn phiếu đã trả và trả thiết bị hai lần.
--- TODO (Trang): Kiểm tra 3 hàm, đối chiếu truy vấn, view và kết quả refresh.
--- TODO (Uy): Kiểm tra trigger xóa và event trigger ghi log. Dùng schema/bảng
--- thử riêng để đối chiếu ít nhất 10 lệnh DDL thành công
--- (đề xuất 4 CREATE TABLE, 4 ALTER TABLE và 2 DROP TABLE). Đếm câu lệnh,
--- đối chiếu riêng từng câu với các dòng nhật ký mà nó sinh ra.
--- TODO (Tú, Uy): Tạo cửa sổ bảo trì dựa trên giờ CSDL. Thử DROP TABLE
--- trên drop_test_table trong giờ và ngoài giờ. Xác nhận bảng còn dữ liệu
--- ở ca bị chặn.
--- Thử DDL lỗi hoặc DDL rồi ROLLBACK để đối chiếu hành vi nhật ký.
--- TODO (Uy): Bắt đúng lỗi dự kiến ở các ca vi phạm để chạy tiếp.
--- Khi nhận lỗi khác hoặc kết quả sai kỳ vọng, báo thất bại.
--- TODO (Uy): Lưu kết quả sao lưu và phục hồi theo README.md.
--- TODO (Tú, Uy): Nộp bảng so sánh event trigger với trigger trên bảng
--- trong mục trọng tâm của báo cáo. Dùng kết quả chạy thật để minh họa.
-
--- Bàn giao: Kịch bản chạy lại được, kết quả thực tế và nhật ký DDL
--- đối chiếu từng ca. Chỉ dùng các bảng thử cho kịch bản DROP.
+-- DT24 | Tổng hợp kiểm thử: Nguyễn Triệu Phúc Uy. Chạy bằng psql sau 01–06.
+-- Mã ca, lệnh, kỳ vọng và kết quả thật xem thêm Tai_Lieu/BanGiao_Uy.md.
+-- Mỗi đối tượng cần cả ca hợp lệ và vi phạm. Cảnh báo CHỜ GHÉP không tính là đạt.
+\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh';
 
 -- ================================================================
 -- HẬU | R1: dữ liệu seed và trigger BEFORE INSERT cấp thiết bị
@@ -373,3 +353,213 @@ BEGIN
     RAISE NOTICE 'T-MV-01 PASS: 200 -> 200 -> 201, đã dọn và refresh lại';
 END;
 $$;
+
+-- R2–R3 | Chờ chữ ký CALL và SQLSTATE của Toàn. Đối chiếu trạng thái sau mỗi lệnh.
+-- Lập phiếu TB08 rồi mượn trùng, gia hạn phiếu mở rồi thử lại khi đã trả,
+-- trả hai phiếu rồi trả lặp, sửa hạn hợp lệ và thử mở lại phiếu đã trả.
+\echo 'CHỜ GHÉP (Toàn) | 3 thủ tục và trg_bao_ve_phieu_muon chưa có ca bàn giao.'
+
+-- U-R4-01, U-R4-02 | Nguyễn Triệu Phúc Uy | AFTER DELETE trên loans.
+-- Tạo phiếu thử riêng, giữ nguyên 200 phiếu mẫu và hoàn tác cả nhật ký thử.
+DO $$
+DECLARE
+    v_da_tra loans%ROWTYPE;
+    v_dang_muon loans%ROWTYPE;
+BEGIN
+    INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra, thoi_diem_tra)
+    VALUES ('NM01', 'TB08', now() - interval '2 days', now() + interval '1 day', now())
+    RETURNING * INTO v_da_tra;
+    DELETE FROM loans WHERE ma_phieu = v_da_tra.ma_phieu;
+    IF EXISTS (SELECT FROM loans WHERE ma_phieu = v_da_tra.ma_phieu)
+       OR (SELECT count(*) FROM loan_deletion_log WHERE ma_phieu = v_da_tra.ma_phieu) <> 1
+       OR NOT EXISTS (
+           SELECT FROM loan_deletion_log
+           WHERE ma_phieu = v_da_tra.ma_phieu AND anh_chup = to_jsonb(v_da_tra)
+             AND nguoi_xoa = current_user AND thoi_diem_xoa >= transaction_timestamp()
+       ) THEN
+        RAISE EXCEPTION 'U-R4-01 FAIL: sai phiếu hoặc bản chụp sau khi xóa';
+    END IF;
+    RAISE NOTICE 'U-R4-01 PASS: phiếu % đã xóa, đúng 1 bản chụp OLD, người xóa %',
+        v_da_tra.ma_phieu, current_user;
+
+    INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, han_tra)
+    VALUES ('NM01', 'TB08', now() + interval '1 day') RETURNING * INTO v_dang_muon;
+    BEGIN
+        DELETE FROM loans WHERE ma_phieu = v_dang_muon.ma_phieu;
+        RAISE EXCEPTION 'U-R4-02 FAIL: xóa được phiếu đang mượn';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'U-R4-02 [%] %', SQLSTATE, SQLERRM;
+    END;
+    IF NOT EXISTS (SELECT FROM loans l WHERE l.ma_phieu = v_dang_muon.ma_phieu
+                   AND to_jsonb(l) = to_jsonb(v_dang_muon))
+       OR EXISTS (SELECT FROM loan_deletion_log WHERE ma_phieu = v_dang_muon.ma_phieu) THEN
+        RAISE EXCEPTION 'U-R4-02 FAIL: phiếu thay đổi hoặc xuất hiện nhật ký xóa';
+    END IF;
+    RAISE NOTICE 'U-R4-02 PASS: phiếu % còn nguyên, không ghi nhật ký xóa', v_dang_muon.ma_phieu;
+END;
+$$;
+ROLLBACK;
+
+-- U-R5-01 | Nguyễn Triệu Phúc Uy | Mỗi mã là một lệnh psql gửi riêng.
+-- Tạo schema mới để không đụng bảng có sẵn. Giữ log D01–D10 sau COMMIT.
+BEGIN;
+SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh';
+CREATE SCHEMA dt24_uy;
+/* D01 */ CREATE TABLE dt24_uy.drop_test_table (id integer PRIMARY KEY);
+/* D02 */ CREATE TABLE dt24_uy.may (id integer);
+/* D03 */ CREATE TABLE dt24_uy.nhom (id integer);
+/* D04 */ CREATE TABLE dt24_uy.nguoi (id integer);
+/* D05 */ ALTER TABLE dt24_uy.drop_test_table ADD COLUMN ghi_chu text;
+/* D06 */ ALTER TABLE dt24_uy.may ADD COLUMN ten_may text;
+/* D07 */ ALTER TABLE dt24_uy.nhom ADD COLUMN ten_nhom text;
+/* D08 */ ALTER TABLE dt24_uy.nguoi ADD COLUMN ho_ten text;
+INSERT INTO dt24_uy.drop_test_table VALUES (24, 'DT24');
+
+-- U-R5-02 | Cột đã tồn tại, không được phát sinh nhật ký thành công.
+DO $$
+DECLARE
+    v_truoc bigint;
+BEGIN
+    SELECT count(*) INTO v_truoc FROM ddl_audit_log WHERE transaction_id = txid_current();
+    BEGIN
+        ALTER TABLE dt24_uy.drop_test_table ADD COLUMN ghi_chu text;
+        RAISE EXCEPTION 'U-R5-02 FAIL: thêm được cột trùng tên';
+    EXCEPTION WHEN duplicate_column THEN
+        RAISE NOTICE 'U-R5-02 [%] %', SQLSTATE, SQLERRM;
+    END;
+    IF (SELECT count(*) FROM ddl_audit_log WHERE transaction_id = txid_current()) <> v_truoc THEN
+        RAISE EXCEPTION 'U-R5-02 FAIL: lệnh lỗi vẫn sinh nhật ký';
+    END IF;
+    RAISE NOTICE 'U-R5-02 PASS: số dòng nhật ký giữ nguyên ở %', v_truoc;
+END;
+$$;
+
+-- U-R5-03 | Kiểm tra log trước và sau khi hoàn tác một DDL thành công.
+SAVEPOINT truoc_alter;
+/* U-R5-03 */ ALTER TABLE dt24_uy.may ADD COLUMN cot_tam integer;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM ddl_audit_log WHERE transaction_id = txid_current()
+                   AND pha = 'ddl_command_end' AND command LIKE '/* U-R5-03 */ ALTER TABLE%') THEN
+        RAISE EXCEPTION 'U-R5-03 FAIL: thiếu nhật ký trước ROLLBACK';
+    END IF;
+END;
+$$;
+ROLLBACK TO truoc_alter;
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM ddl_audit_log WHERE transaction_id = txid_current()
+               AND command LIKE '/* U-R5-03 */%')
+       OR EXISTS (SELECT FROM information_schema.columns WHERE table_schema = 'dt24_uy'
+                  AND table_name = 'may' AND column_name = 'cot_tam') THEN
+        RAISE EXCEPTION 'U-R5-03 FAIL: còn cột hoặc nhật ký sau ROLLBACK';
+    END IF;
+    RAISE NOTICE 'U-R5-03 PASS: ROLLBACK đã hủy cả cột tạm và nhật ký';
+END;
+$$;
+
+-- R6 | Tú và Uy | Chỉ thử chặn khi đã có evt_chan_drop_table của Tú.
+SELECT EXISTS (SELECT FROM pg_event_trigger WHERE evtname = 'evt_chan_drop_table') AS co_r6
+\gset
+\if :co_r6
+SAVEPOINT truoc_thu_chan;
+-- Cô lập lịch của ca thử trong giao dịch. Khôi phục trước D09.
+DELETE FROM maintenance_windows;
+DO $$
+DECLARE
+    v_ca text;
+    v_moc timestamptz := clock_timestamp();
+    v_bat_dau timestamptz;
+    v_ket_thuc timestamptz;
+    v_du_lieu text;
+BEGIN
+    FOR v_ca, v_bat_dau, v_ket_thuc IN VALUES
+        ('DDL-R6-01', v_moc + interval '1 hour', v_moc + interval '2 hours'),
+        ('DDL-R6-02', v_moc - interval '2 hours', v_moc - interval '1 hour')
+    LOOP
+        INSERT INTO maintenance_windows (bat_dau, ket_thuc) VALUES (v_bat_dau, v_ket_thuc);
+        BEGIN
+            DROP TABLE dt24_uy.drop_test_table;
+            RAISE EXCEPTION '% FAIL: xóa được bảng ngoài giờ', v_ca;
+        EXCEPTION WHEN raise_exception OR check_violation OR insufficient_privilege THEN
+            IF SQLERRM !~* '(bảo trì|bao tri|maintenance (window|period|hours))' THEN RAISE; END IF;
+            RAISE NOTICE '% | % | [%, %) | [%] %', v_ca, clock_timestamp(),
+                v_bat_dau, v_ket_thuc, SQLSTATE, SQLERRM;
+        END;
+        SELECT ghi_chu INTO STRICT v_du_lieu FROM dt24_uy.drop_test_table WHERE id = 24;
+        IF v_du_lieu IS DISTINCT FROM 'DT24' OR (SELECT count(*) FROM dt24_uy.drop_test_table) <> 1
+           OR EXISTS (SELECT FROM ddl_audit_log WHERE transaction_id = txid_current()
+                      AND command_tag = 'DROP TABLE') THEN
+            RAISE EXCEPTION '% FAIL: dữ liệu thay đổi hoặc xuất hiện log DROP', v_ca;
+        END IF;
+        RAISE NOTICE '% PASS: còn đúng 1 dòng (24, %)', v_ca, v_du_lieu;
+        DELETE FROM maintenance_windows WHERE bat_dau = v_bat_dau AND ket_thuc = v_ket_thuc;
+    END LOOP;
+END;
+$$;
+SELECT current_user, id, ghi_chu FROM dt24_uy.drop_test_table;
+ROLLBACK TO truoc_thu_chan;
+\else
+\echo 'CHỜ GHÉP (Tú) | Chưa có evt_chan_drop_table. D09–D10 chỉ kiểm tra R5.'
+\endif
+
+-- Một cửa sổ riêng theo đồng hồ CSDL. Chỉ xóa dòng vừa tạo sau khi thử.
+INSERT INTO maintenance_windows (bat_dau, ket_thuc, mo_ta)
+VALUES (now() - interval '5 minutes', clock_timestamp() + interval '5 minutes', 'DT24 D09–D10')
+RETURNING ma_cua_so AS cua_so_thu
+\gset
+SELECT current_user, clock_timestamp() AS gio_csdl, bat_dau, ket_thuc
+FROM maintenance_windows WHERE ma_cua_so = :cua_so_thu;
+/* D09 */ DROP TABLE dt24_uy.drop_test_table;
+/* D10 */ DROP TABLE dt24_uy.may, dt24_uy.nhom, dt24_uy.nguoi;
+DELETE FROM maintenance_windows WHERE ma_cua_so = :cua_so_thu;
+
+-- Đối chiếu từng câu trong giao dịch này. D01 còn tạo chỉ mục cho khóa chính.
+DO $$
+DECLARE
+    v_thieu text;
+BEGIN
+    WITH ky_vong (ma, tag, bang) AS (VALUES
+        ('D01', 'CREATE TABLE', 'drop_test_table'), ('D02', 'CREATE TABLE', 'may'),
+        ('D03', 'CREATE TABLE', 'nhom'),            ('D04', 'CREATE TABLE', 'nguoi'),
+        ('D05', 'ALTER TABLE', 'drop_test_table'),  ('D06', 'ALTER TABLE', 'may'),
+        ('D07', 'ALTER TABLE', 'nhom'),             ('D08', 'ALTER TABLE', 'nguoi'),
+        ('D09', 'DROP TABLE', 'drop_test_table'),   ('D10', 'DROP TABLE', 'may')
+    )
+    SELECT string_agg(k.ma, ', ' ORDER BY k.ma) INTO v_thieu FROM ky_vong k
+    WHERE NOT EXISTS (
+        SELECT FROM ddl_audit_log l
+        WHERE l.transaction_id = txid_current() AND l.nguoi_thuc_hien = current_user
+          AND l.pha = 'ddl_command_end' AND l.command_tag = k.tag
+          AND l.thoi_diem >= transaction_timestamp()
+          AND starts_with(l.command, '/* ' || k.ma || ' */ ' || k.tag || ' dt24_uy.' || k.bang)
+          AND (k.tag = 'DROP TABLE' OR (l.doi_tuong = 'dt24_uy.' || k.bang
+               AND l.schema_name = 'dt24_uy' AND l.object_type = 'table'))
+    );
+    IF v_thieu IS NOT NULL THEN
+        RAISE EXCEPTION 'U-R5-01 FAIL: thiếu hoặc sai nhật ký %', v_thieu;
+    END IF;
+    RAISE NOTICE 'U-R5-01 PASS: 10 lệnh D01–D10 khớp nhật ký ddl_command_end';
+
+    IF EXISTS (SELECT FROM pg_event_trigger WHERE evtname = 'evt_chan_drop_table') THEN
+        IF EXISTS (
+            SELECT FROM (VALUES ('dt24_uy.drop_test_table'), ('dt24_uy.may'),
+                                ('dt24_uy.nhom'), ('dt24_uy.nguoi')) AS d(bang)
+            WHERE to_regclass(d.bang) IS NOT NULL OR NOT EXISTS (
+                SELECT FROM ddl_audit_log WHERE transaction_id = txid_current() AND pha = 'sql_drop'
+                  AND command_tag = 'DROP TABLE' AND doi_tuong = d.bang
+                  AND nguoi_thuc_hien = current_user
+            )
+        ) THEN
+            RAISE EXCEPTION 'DDL-R6-03 FAIL: bảng còn tồn tại hoặc thiếu nhật ký sql_drop';
+        END IF;
+        RAISE NOTICE 'DDL-R6-03 PASS: trong giờ xóa được bảng, có nhật ký sql_drop';
+    END IF;
+END;
+$$;
+SELECT ma_nhat_ky, thoi_diem, nguoi_thuc_hien, command_tag, pha, doi_tuong, command
+FROM ddl_audit_log
+WHERE transaction_id = txid_current() AND (command LIKE '/* D%' OR pha = 'sql_drop')
+ORDER BY ma_nhat_ky;
+DROP SCHEMA dt24_uy;
+COMMIT;
