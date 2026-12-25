@@ -112,22 +112,24 @@ END $$;
 CREATE TRIGGER trg_nhat_ky_xoa_dang_ky AFTER DELETE ON registrations
 FOR EACH ROW EXECUTE FUNCTION fn_nhat_ky_xoa_dang_ky();
 
--- R5: người thực hiện, thời điểm và mã giao dịch lấy theo DEFAULT của 01.
+-- R5: dùng quyền của chủ hàm để ghi log, không cấp INSERT cho người chạy DDL.
+-- Trong hàm này current_user là chủ hàm, session_user là tài khoản của phiên.
 -- Tac gia: Nguyễn Triệu Phúc Uy
 CREATE OR REPLACE FUNCTION evt_ghi_nhat_ky_ddl_fn()
 RETURNS event_trigger
 LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
     INSERT INTO public.ddl_audit_log
-        (command_tag, pha, doi_tuong, schema_name, object_type, command)
-    SELECT d.command_tag, TG_EVENT, d.object_identity, d.schema_name, d.object_type, current_query()
+        (nguoi_thuc_hien, command_tag, pha, doi_tuong, schema_name, object_type, command)
+    SELECT session_user, d.command_tag, TG_EVENT, d.object_identity, d.schema_name, d.object_type, current_query()
     FROM pg_catalog.pg_event_trigger_ddl_commands() AS d;
 
     -- DROP TABLE có thể không trả dòng chi tiết. Định danh khi xóa do sql_drop ghi.
     IF NOT FOUND THEN
-        INSERT INTO public.ddl_audit_log (command_tag, pha, command)
-        VALUES (TG_TAG, TG_EVENT, current_query());
+        INSERT INTO public.ddl_audit_log (nguoi_thuc_hien, command_tag, pha, command)
+        VALUES (session_user, TG_TAG, TG_EVENT, current_query());
     END IF;
 END;
 $$;
