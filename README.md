@@ -4,7 +4,7 @@
 
 Phòng thực hành cần biết ai đang giữ máy chiếu, khi nào phải trả và thiết bị nào còn rảnh. Nhóm dùng bài toán mượn–trả để trả lời câu hỏi chính của DT24. **Làm sao biết ai đã thay đổi cấu trúc cơ sở dữ liệu và chặn việc xóa bảng ngoài giờ bảo trì?**
 
-> **Trạng thái tích hợp 25/12/2026** — Đã ghép phần Hậu, Trang, Uy và Tú. Còn chờ Toàn bàn giao 3 thủ tục, trigger bảo vệ phiếu khi cập nhật và các ca kiểm thử tương ứng. Bộ kiểm thử đang có 25 ca, chưa bao gồm phần Toàn. Xem [kiểm thử riêng của Tú](lab/tu/README.md).
+> **Trạng thái tích hợp 25/12/2026** — Đã tích hợp mã của 5 thành viên. Bộ kiểm thử gồm 40 ca, bao gồm lập phiếu, gia hạn, trả nhiều thiết bị và bảo vệ phiếu khi cập nhật. Xem [kiểm thử riêng của Tú](lab/tu/README.md).
 
 ## Bắt đầu từ đâu?
 

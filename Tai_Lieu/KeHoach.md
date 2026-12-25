@@ -113,7 +113,7 @@ Dùng tên bảng đúng như danh sách khi viết SQL. Hậu chốt tên cột
 
 **R2 – Lập phiếu**. `CALL` nhận mã người mượn, một mã thiết bị và số ngày mượn mặc định. Trả mã phiếu qua `INOUT` hoặc `OUT`. Nếu thiết bị không hợp lệ hoặc đã được mượn, báo lỗi và không tạo phiếu. Dùng biến cục bộ và xử lý lỗi theo đề.
 
-**R3 – Gia hạn và trả**. Chỉ gia hạn và trả khi phiếu đang mượn. `BEFORE UPDATE` so sánh `OLD/NEW` để chặn việc đổi thiết bị trên phiếu hoặc sửa phiếu đã trả về trạng thái đang mượn.
+**R3 – Gia hạn và trả**. Chỉ gia hạn và trả khi phiếu đang mượn. Thời điểm trả thực tế phải từ lúc mượn đến thời điểm hiện tại của máy chủ. `BEFORE UPDATE` so sánh `OLD/NEW` để chặn việc đổi thiết bị trên phiếu hoặc sửa phiếu đã trả về trạng thái đang mượn.
 
 **R4 – Xóa phiếu**. `AFTER DELETE` lưu dữ liệu cũ (`OLD`) khi xóa phiếu đã trả. Nếu phiếu còn đang mượn, báo lỗi để hủy thao tác xóa.
 

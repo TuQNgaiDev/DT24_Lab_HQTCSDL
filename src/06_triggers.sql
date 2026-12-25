@@ -11,6 +11,11 @@ AS $$
 DECLARE
     v_tinh_trang equipment.tinh_trang%TYPE;
 BEGIN
+    IF NEW.thoi_diem_tra > clock_timestamp() THEN
+        RAISE EXCEPTION 'Thời điểm trả không được nằm trong tương lai'
+            USING ERRCODE = '23514';
+    END IF;
+
     IF NEW.ma_thiet_bi IS NULL THEN
         RETURN NEW; -- Để ràng buộc NOT NULL của cột loans.ma_thiet_bi phát lỗi 23502.
     END IF;
@@ -42,16 +47,18 @@ BEFORE INSERT ON loans
 FOR EACH ROW
 EXECUTE FUNCTION trg_kiem_tra_cap_thiet_bi_fn();
 
--- TODO (Toàn): trg_bao_ve_phieu_muon, BEFORE UPDATE trên loans.
--- Dùng OLD/NEW để chặn đổi thiết bị trên phiếu hoặc đảo trạng thái đã trả (R3).
-
 -- R3: chặn đổi thiết bị trên phiếu hoặc đảo trạng thái phiếu đã trả về đang mượn.
--- Tac gia: Toàn
+-- Tac gia: Nguyễn Đức Toàn
 CREATE OR REPLACE FUNCTION trg_bao_ve_phieu_muon_fn()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+    IF NEW.thoi_diem_tra > clock_timestamp() THEN
+        RAISE EXCEPTION 'Thời điểm trả không được nằm trong tương lai'
+            USING ERRCODE = '23514';
+    END IF;
+
     IF NEW.ma_thiet_bi IS DISTINCT FROM OLD.ma_thiet_bi THEN
         RAISE EXCEPTION 'Không được phép đổi thiết bị trên phiếu % (từ % sang %)',
             OLD.ma_phieu, OLD.ma_thiet_bi, NEW.ma_thiet_bi
@@ -68,7 +75,7 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Toàn
+-- Tac gia: Nguyễn Đức Toàn
 CREATE OR REPLACE TRIGGER trg_bao_ve_phieu_muon
 BEFORE UPDATE ON loans
 FOR EACH ROW

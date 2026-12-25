@@ -41,7 +41,9 @@ SELECT 'NM' || lpad((CASE WHEN n >= 196 THEN n - 195 ELSE ((n - 1) % 10) + 1 END
 FROM generate_series(1, 200) AS g(n)
 CROSS JOIN LATERAL (
     SELECT timestamptz '2024-01-01 08:00:00+07' + ((n - 1) / 25) * interval '10 days'
-           + ((n - 1) % 25) * interval '1 hour' AS muon
+           + ((n - 1) % 25) * interval '1 hour'
+           -- Phiếu 196–200 dùng lại máy của đợt cuối, sau khi đã trả đủ 3 ngày.
+           + CASE WHEN n >= 196 THEN interval '10 days' ELSE interval '0' END AS muon
 ) AS t;
 
 -- Dữ liệu đối chiếu cho các thành viên:

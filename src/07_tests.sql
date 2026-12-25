@@ -11,6 +11,20 @@ SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh';
 -- Các khối DO tự RAISE EXCEPTION nếu kết quả không đúng kỳ vọng.
 -- ================================================================
 
+-- Hai lượt mượn cùng máy có thể nối tiếp nhau, không được chồng thời gian.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM loans a JOIN loans b
+          ON a.ma_thiet_bi = b.ma_thiet_bi AND a.ma_phieu < b.ma_phieu
+        WHERE tstzrange(a.thoi_diem_muon, a.thoi_diem_tra, '[)')
+           && tstzrange(b.thoi_diem_muon, b.thoi_diem_tra, '[)')
+    ) THEN
+        RAISE EXCEPTION 'H-R1-07 FAIL: lịch sử mượn bị chồng thời gian';
+    END IF;
+    RAISE NOTICE 'H-R1-07 PASS: không có lượt mượn chồng thời gian';
+END $$;
+
 -- H-R1-01: số lượng seed, thiết bị mẫu và phiếu nối đúng người/máy.
 DO $$
 DECLARE
@@ -380,10 +394,99 @@ BEGIN
 END;
 $$;
 
--- R2–R3 | Chờ chữ ký CALL và SQLSTATE của Toàn. Đối chiếu trạng thái sau mỗi lệnh.
--- Lập phiếu TB08 rồi mượn trùng, gia hạn phiếu mở rồi thử lại khi đã trả,
--- trả hai phiếu rồi trả lặp, sửa hạn hợp lệ và thử mở lại phiếu đã trả.
-\echo 'CHỜ GHÉP (Toàn) | 3 thủ tục và trg_bao_ve_phieu_muon chưa có ca bàn giao.'
+-- R2–R3 | Thử trên hai máy rảnh, hoàn tác toàn bộ phiếu thử.
+SAVEPOINT thu_muon_tra;
+DO $$
+DECLARE
+    a bigint;
+    b bigint;
+    han_cu timestamptz;
+    luc_tra timestamptz;
+BEGIN
+    CALL sp_lap_phieu_muon('NM01', 'TB08', p_ma_phieu => a);
+    SELECT han_tra INTO STRICT han_cu FROM loans WHERE ma_phieu = a
+        AND ma_thiet_bi = 'TB08' AND thoi_diem_tra IS NULL
+        AND han_tra = thoi_diem_muon + interval '7 days';
+    RAISE NOTICE 'R2-01 PASS: lập phiếu 7 ngày';
+    BEGIN
+        CALL sp_lap_phieu_muon('NM02', 'TB08', 3, NULL, b);
+        RAISE EXCEPTION 'R2-02: cho phép mượn trùng';
+    EXCEPTION WHEN unique_violation THEN
+        RAISE NOTICE 'R2-02 PASS: chặn mượn trùng';
+    END;
+    CALL sp_gia_han_phieu(a, 3);
+    IF NOT EXISTS (SELECT FROM loans WHERE ma_phieu=a AND han_tra=han_cu+interval '3 days'
+                   AND thoi_diem_tra IS NULL) THEN RAISE EXCEPTION 'R3-01'; END IF;
+    RAISE NOTICE 'R3-01 PASS: gia hạn thêm 3 ngày';
+    UPDATE loans SET ghi_chu='Thử R3' WHERE ma_phieu=a;
+    IF NOT FOUND THEN RAISE EXCEPTION 'R3-02'; END IF;
+    RAISE NOTICE 'R3-02 PASS: cho phép sửa ghi chú';
+    BEGIN
+        UPDATE loans SET ma_thiet_bi='TB09' WHERE ma_phieu=a;
+        RAISE EXCEPTION 'R3-03: cho phép đổi thiết bị';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'R3-03 PASS: chặn đổi thiết bị';
+    END;
+    CALL sp_lap_phieu_muon('NM02', 'TB09', 3, NULL, b);
+    BEGIN
+        CALL sp_tra_thiet_bi(ARRAY[a], NULL);
+        RAISE EXCEPTION 'R3-04: chấp nhận thời điểm NULL';
+    EXCEPTION WHEN null_value_not_allowed THEN
+        RAISE NOTICE 'R3-04 PASS: chặn thời điểm trả NULL';
+    END;
+    BEGIN
+        CALL sp_tra_thiet_bi(ARRAY[a,b], clock_timestamp() + interval '1 day');
+        RAISE EXCEPTION 'R3-09: cho phép trả trong tương lai';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        RAISE NOTICE 'R3-09 PASS: thủ tục từ chối trả trong tương lai';
+    END;
+    BEGIN
+        UPDATE loans SET thoi_diem_tra = clock_timestamp() + interval '1 day' WHERE ma_phieu=a;
+        RAISE EXCEPTION 'R3-10: UPDATE ghi ngày trả trong tương lai';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'R3-10 PASS: chặn UPDATE ngày trả tương lai';
+    END;
+    BEGIN
+        INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, han_tra, thoi_diem_tra)
+        VALUES ('NM01','TB10',clock_timestamp()+interval '7 days',clock_timestamp()+interval '1 day');
+        RAISE EXCEPTION 'R3-11: INSERT ghi ngày trả trong tương lai';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'R3-11 PASS: chặn INSERT ngày trả tương lai';
+    END;
+    BEGIN
+        CALL sp_tra_thiet_bi(ARRAY[a,-1]);
+        RAISE EXCEPTION 'R3-12: chấp nhận mã phiếu không tồn tại';
+    EXCEPTION WHEN no_data_found THEN
+        IF EXISTS (SELECT FROM loans WHERE ma_phieu IN (a,b) AND thoi_diem_tra IS NOT NULL)
+            THEN RAISE EXCEPTION 'R3-12: trả dở dang'; END IF;
+        RAISE NOTICE 'R3-12 PASS: lỗi ở phiếu sau hoàn tác cả lượt trả';
+    END;
+    luc_tra := clock_timestamp();
+    CALL sp_tra_thiet_bi(ARRAY[a,b], luc_tra);
+    IF (SELECT count(*) FROM loans WHERE ma_phieu IN (a,b) AND thoi_diem_tra=luc_tra) <> 2
+        THEN RAISE EXCEPTION 'R3-05'; END IF;
+    RAISE NOTICE 'R3-05 PASS: trả hai phiếu';
+    BEGIN
+        CALL sp_tra_thiet_bi(ARRAY[a]);
+        RAISE EXCEPTION 'R3-06: cho trả lại';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'R3-06 PASS: chặn trả lặp';
+    END;
+    BEGIN
+        CALL sp_gia_han_phieu(a, 1);
+        RAISE EXCEPTION 'R3-07: cho gia hạn sau trả';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'R3-07 PASS: chặn gia hạn sau trả';
+    END;
+    BEGIN
+        UPDATE loans SET thoi_diem_tra=NULL WHERE ma_phieu=a;
+        RAISE EXCEPTION 'R3-08: cho mở lại phiếu';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'R3-08 PASS: chặn mở lại phiếu đã trả';
+    END;
+END $$;
+ROLLBACK TO thu_muon_tra;
+RELEASE SAVEPOINT thu_muon_tra;
 
 -- U-R4-01, U-R4-02 | Nguyễn Triệu Phúc Uy | AFTER DELETE trên loans.
 -- Tạo phiếu thử riêng, giữ nguyên 200 phiếu mẫu và hoàn tác cả nhật ký thử.

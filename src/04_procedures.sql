@@ -2,13 +2,13 @@
 -- Phụ trách: Toàn.
 -- Đầu vào: 01_schema.sql và các quy tắc R1–R3. Chạy thử CALL sau 06_triggers.sql.
 
--- Tac gia: Toàn
+-- Tac gia: Nguyễn Đức Toàn
 CREATE OR REPLACE PROCEDURE sp_lap_phieu_muon(
     IN p_ma_nguoi_muon text,
     IN p_ma_thiet_bi text,
     IN p_so_ngay_muon integer DEFAULT 7,
     IN p_ghi_chu text DEFAULT NULL,
-    OUT p_ma_phieu bigint
+    INOUT p_ma_phieu bigint DEFAULT NULL
 )
 LANGUAGE plpgsql
 AS $$
@@ -72,7 +72,7 @@ BEGIN
     -- Tính hạn trả bằng biến cục bộ
     v_han_tra := v_muon + make_interval(days => p_so_ngay_muon);
 
-    -- Thêm phiếu mới và trả về mã phiếu qua tham số OUT
+    -- Thêm phiếu mới và trả về mã phiếu qua tham số INOUT
     INSERT INTO loans (ma_nguoi_muon, ma_thiet_bi, thoi_diem_muon, han_tra, ghi_chu)
     VALUES (p_ma_nguoi_muon, p_ma_thiet_bi, v_muon, v_han_tra, p_ghi_chu)
     RETURNING ma_phieu INTO p_ma_phieu;
@@ -84,7 +84,7 @@ EXCEPTION
 END;
 $$;
 
--- Tac gia: Toàn
+-- Tac gia: Nguyễn Đức Toàn
 CREATE OR REPLACE PROCEDURE sp_gia_han_phieu(
     IN p_ma_phieu bigint,
     IN p_so_ngay_them integer
@@ -123,7 +123,7 @@ BEGIN
 END;
 $$;
 
--- Tac gia: Toàn
+-- Tac gia: Nguyễn Đức Toàn
 CREATE OR REPLACE PROCEDURE sp_tra_thiet_bi(
     IN p_ds_ma_phieu bigint[],
     IN p_thoi_diem_tra timestamptz DEFAULT clock_timestamp()
@@ -137,6 +137,15 @@ DECLARE
 BEGIN
     IF p_ds_ma_phieu IS NULL OR cardinality(p_ds_ma_phieu) = 0 THEN
         RAISE EXCEPTION 'Danh sách mã phiếu cần trả không được để trống'
+            USING ERRCODE = '22023';
+    END IF;
+
+    IF p_thoi_diem_tra IS NULL THEN
+        RAISE EXCEPTION 'Thiếu thời điểm trả' USING ERRCODE = '22004';
+    END IF;
+
+    IF p_thoi_diem_tra > clock_timestamp() THEN
+        RAISE EXCEPTION 'Thời điểm trả không được nằm trong tương lai'
             USING ERRCODE = '22023';
     END IF;
 
