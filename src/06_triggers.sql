@@ -49,6 +49,29 @@ END $$;
 CREATE TRIGGER trg_kiem_tra_dang_ky BEFORE INSERT ON registrations
 FOR EACH ROW EXECUTE FUNCTION fn_kiem_tra_dang_ky();
 
+-- R1. Không cho hạ sức chứa lớp xuống dưới số sinh viên đang đăng ký hiệu lực.
+-- Khóa dòng UPDATE trên course_classes tự tuần tự hóa với FOR UPDATE trong kiem_tra_lop.
+-- Tac gia: Lê Trung Hậu
+CREATE FUNCTION fn_kiem_tra_si_so_lop() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    v_da_dk bigint;
+BEGIN
+    IF NEW.si_so_toi_da IS NULL OR NEW.si_so_toi_da <= 0 THEN
+        RETURN NEW; -- Để ràng buộc NOT NULL (23502) và CHECK (23514) của bảng xử lý.
+    END IF;
+    SELECT count(*) INTO v_da_dk
+    FROM registrations
+    WHERE ma_lop = OLD.ma_lop AND huy_luc IS NULL;
+    IF NEW.si_so_toi_da < v_da_dk THEN
+        RAISE EXCEPTION 'Không thể hạ sĩ số tối đa lớp % xuống % khi đang có % sinh viên đăng ký',
+            OLD.ma_lop, NEW.si_so_toi_da, v_da_dk USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+-- Tac gia: Lê Trung Hậu
+CREATE TRIGGER trg_kiem_tra_si_so_lop BEFORE UPDATE OF si_so_toi_da ON course_classes
+FOR EACH ROW EXECUTE FUNCTION fn_kiem_tra_si_so_lop();
+
 -- R3. Bảo vệ lịch sử và kiểm tra lại chỗ trống ở lớp đích.
 -- Tac gia: Nguyễn Đức Toàn
 CREATE FUNCTION fn_bao_ve_dang_ky() RETURNS trigger LANGUAGE plpgsql AS $$
