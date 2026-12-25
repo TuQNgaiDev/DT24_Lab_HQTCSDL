@@ -5,12 +5,15 @@ LANGUAGE plpgsql AS $$
 DECLARE
     v_lop course_classes%ROWTYPE;
 BEGIN
+    IF p_lop IS NULL OR p_hp IS NULL THEN
+        RAISE EXCEPTION 'Mã lớp và mã học phần không được để trống (NULL)' USING ERRCODE='23502';
+    END IF;
     SELECT * INTO v_lop FROM course_classes WHERE ma_lop=p_lop FOR UPDATE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Không có lớp %',p_lop USING ERRCODE='23503';
     END IF;
     IF v_lop.ma_hp IS DISTINCT FROM p_hp THEN
-        RAISE EXCEPTION 'Lớp không thuộc học phần %',p_hp USING ERRCODE='23514';
+        RAISE EXCEPTION 'Lớp % không thuộc học phần %',p_lop,p_hp USING ERRCODE='23514';
     END IF;
     IF NOT v_lop.mo_dang_ky THEN
         RAISE EXCEPTION 'Lớp % đã đóng đăng ký',p_lop USING ERRCODE='23514';
@@ -23,11 +26,21 @@ END $$;
 
 -- Tac gia: Lê Trung Hậu
 CREATE FUNCTION fn_kiem_tra_dang_ky() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    v_hoat_dong boolean;
 BEGIN
-    IF NEW.huy_luc IS NOT NULL OR NOT EXISTS (
-        SELECT FROM students WHERE ma_sv=NEW.ma_sv AND hoat_dong FOR SHARE
-    ) THEN
-        RAISE EXCEPTION 'Cần sinh viên đang hoạt động và đăng ký chưa hủy' USING ERRCODE='23514';
+    IF NEW.ma_sv IS NULL OR NEW.ma_lop IS NULL OR NEW.ma_hp IS NULL THEN
+        RETURN NEW; -- Để ràng buộc NOT NULL của bảng registrations phát lỗi 23502.
+    END IF;
+    IF NEW.huy_luc IS NOT NULL THEN
+        RAISE EXCEPTION 'Không được thêm đăng ký ở trạng thái đã hủy' USING ERRCODE='23514';
+    END IF;
+    SELECT hoat_dong INTO v_hoat_dong FROM students WHERE ma_sv=NEW.ma_sv FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Không tìm thấy sinh viên %',NEW.ma_sv USING ERRCODE='23503';
+    END IF;
+    IF NOT v_hoat_dong THEN
+        RAISE EXCEPTION 'Sinh viên % không còn hoạt động',NEW.ma_sv USING ERRCODE='23514';
     END IF;
     PERFORM kiem_tra_lop(NEW.ma_lop,NEW.ma_hp);
     RETURN NEW;

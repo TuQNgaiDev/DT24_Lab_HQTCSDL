@@ -1,4 +1,5 @@
 -- Lê Trung Hậu | Dữ liệu giả lập, không dùng thông tin cá nhân thật.
+-- 50 sinh viên: SV01–SV49 đang hoạt động, SV50 bị khóa để kiểm thử R1.
 INSERT INTO students
 SELECT 'SV'||lpad(i::text,2,'0'), 'Sinh viên '||i, i<>50
 FROM generate_series(1,50) AS s(i);
@@ -15,6 +16,7 @@ INSERT INTO subjects VALUES
 ('HP17','Khai phá dữ liệu',3), ('HP18','Lập trình di động',3),
 ('HP19','Kiểm thử phần mềm',3), ('HP20','Đồ án cơ sở',2);
 
+-- 40 lớp (A/B cho 20 học phần): HP01-A còn 1 chỗ (10/11), HP02-A đầy (10/10), HP03-B đóng.
 INSERT INTO course_classes
 SELECT ma_hp||'-'||nhom, ma_hp,
        CASE WHEN nhom='A' AND ma_hp='HP01' THEN 11

@@ -38,6 +38,39 @@ BEGIN
     PERFORM pg_temp.chan('H06 sai học phần', $q$INSERT INTO registrations(ma_sv,ma_lop,ma_hp)
         VALUES('SV41','HP01-A','HP02')$q$, '23514');
     PERFORM pg_temp.chan('H07 sức chứa bằng 0', $q$UPDATE course_classes SET si_so_toi_da=0 WHERE ma_lop='HP01-A'$q$, '23514');
+    -- H08 | Ca hợp lệ trực tiếp cho trigger BEFORE INSERT (R1), hoàn tác subtransaction
+    -- để giữ nguyên dữ liệu mẫu cho các ca T01–T10 và R2-01 phía sau.
+    BEGIN
+        INSERT INTO registrations(ma_sv,ma_lop,ma_hp,ghi_chu)
+        VALUES('SV41','HP01-A','HP01','Thử H08 hợp lệ')
+        RETURNING ma_dk INTO a;
+        IF a IS NULL OR (SELECT count(*) FROM registrations WHERE ma_lop='HP01-A' AND huy_luc IS NULL)<>11 THEN
+            RAISE EXCEPTION 'H08 FAIL: đăng ký hợp lệ không được lưu hoặc sai sĩ số';
+        END IF;
+        RAISE EXCEPTION '__H08_ROLLBACK__' USING ERRCODE='P0001';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> '__H08_ROLLBACK__' THEN RAISE; END IF;
+    END;
+    PERFORM pg_temp.dung('H08 đăng ký hợp lệ (SV41 -> HP01-A)',
+        NOT EXISTS (SELECT FROM registrations WHERE ma_sv='SV41')
+        AND (SELECT count(*) FROM registrations WHERE ma_lop='HP01-A' AND huy_luc IS NULL)=10);
+    a := NULL;
+    PERFORM pg_temp.chan('H09 thêm đăng ký đã hủy', $q$INSERT INTO registrations(ma_sv,ma_lop,ma_hp,huy_luc)
+        VALUES('SV41','HP01-B','HP01',clock_timestamp())$q$, '23514');
+    PERFORM pg_temp.chan('H10 SV không tồn tại', $q$INSERT INTO registrations(ma_sv,ma_lop,ma_hp)
+        VALUES('SV99','HP01-B','HP01')$q$, '23503');
+    PERFORM pg_temp.chan('H11 lớp không tồn tại', $q$INSERT INTO registrations(ma_sv,ma_lop,ma_hp)
+        VALUES('SV41','XX','HP01')$q$, '23503');
+    PERFORM pg_temp.chan('H12 thiếu mã SV (NOT NULL)', $q$INSERT INTO registrations(ma_sv,ma_lop,ma_hp)
+        VALUES(NULL,'HP01-B','HP01')$q$, '23502');
+    PERFORM pg_temp.chan('H13a họ tên rỗng', $q$INSERT INTO students(ma_sv,ho_ten) VALUES('SV98','   ')$q$, '23514');
+    PERFORM pg_temp.chan('H13b tín chỉ ngoài 1..6', $q$INSERT INTO subjects(ma_hp,ten_hp,so_tin_chi) VALUES('HP99','Môn thử',0)$q$, '23514');
+    PERFORM pg_temp.chan('H13c cửa sổ bảo trì sai giờ', $q$INSERT INTO maintenance_windows(bat_dau,ket_thuc)
+        VALUES(TIMESTAMPTZ '2026-12-25 22:00+07', TIMESTAMPTZ '2026-12-25 22:00+07')$q$, '23514');
+    PERFORM pg_temp.chan('H13d hủy trước lúc đăng ký', $q$UPDATE registrations
+        SET huy_luc = dang_ky_luc - interval '1 minute' WHERE ma_sv='SV01' AND ma_hp='HP01'$q$, '23514');
+    PERFORM pg_temp.chan('H13e pha ddl_audit_log sai', $q$INSERT INTO ddl_audit_log(command_tag,pha)
+        VALUES('CREATE TABLE','invalid')$q$, '23514');
 
     PERFORM pg_temp.dung('T01 tín chỉ',fn_tong_tin_chi('SV01')=14 AND fn_tong_tin_chi('SV41')=0);
     PERFORM pg_temp.chan('T02 SV sai',$q$SELECT fn_tong_tin_chi('SV99')$q$,'22023');
