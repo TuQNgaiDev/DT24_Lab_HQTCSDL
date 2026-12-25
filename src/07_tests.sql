@@ -119,6 +119,17 @@ BEGIN
     PERFORM pg_temp.chan('R3-11 mở lại',format('UPDATE registrations SET huy_luc=NULL WHERE ma_dk=%s',a),'23514');
     PERFORM pg_temp.chan('R3-12 chuyển sau hủy',format('CALL sp_chuyen_lop(%s,%L)',a,'HP01-A'),'22023');
 
+    -- R3-13 | Toàn: thêm ca kiểm tra mã đăng ký không tồn tại (mã lỗi P0002 và nội dung thông báo)
+    BEGIN
+        CALL sp_chuyen_lop(999999, 'HP01-B');
+        RAISE EXCEPTION 'R3-13 FAIL: không báo lỗi khi mã đăng ký không tồn tại';
+    EXCEPTION WHEN SQLSTATE 'P0002' THEN
+        IF SQLERRM NOT LIKE '%Không tìm thấy đăng ký 999999%' THEN
+            RAISE EXCEPTION 'R3-13 FAIL: sai nội dung thông báo (%)', SQLERRM;
+        END IF;
+        RAISE NOTICE 'R3-13 PASS [%] %', SQLSTATE, SQLERRM;
+    END;
+
     -- U02 | R4: hủy chỉ UPDATE huy_luc; DELETE mới tạo đúng một bản chụp OLD.
     SELECT to_jsonb(r) INTO STRICT truoc FROM registrations r WHERE ma_dk=a AND huy_luc IS NOT NULL;
     IF EXISTS (SELECT FROM public.registration_deletion_log WHERE ma_dk IN (a,b)) THEN
