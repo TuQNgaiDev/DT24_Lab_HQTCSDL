@@ -17,8 +17,8 @@ BEGIN
         RAISE NOTICE '%: % (%)', ma, SQLERRM, SQLSTATE;
     END;
     IF (SELECT count(*) FROM public.drop_test_table) <> 2
-       OR NOT EXISTS (SELECT FROM public.drop_test_table WHERE id = 1 AND ten = 'Máy chiếu')
-       OR NOT EXISTS (SELECT FROM public.drop_test_table WHERE id = 2 AND ten = 'Loa') THEN
+       OR NOT EXISTS (SELECT FROM public.drop_test_table WHERE id = 1 AND ten = 'Hệ quản trị CSDL')
+       OR NOT EXISTS (SELECT FROM public.drop_test_table WHERE id = 2 AND ten = 'Mạng máy tính') THEN
         RAISE EXCEPTION '%: dữ liệu đã thay đổi', ma;
     END IF;
     RAISE NOTICE '% PASS: giữ nguyên cả hai dòng', ma;

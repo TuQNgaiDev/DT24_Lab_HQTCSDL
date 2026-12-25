@@ -1,56 +1,42 @@
--- DT24 | Lược đồ cơ sở dữ liệu
--- Phụ trách: Hậu. Bảy bảng cho nghiệp vụ mượn–trả và kiểm soát DDL.
-
-CREATE TABLE borrowers (
-    ma_nguoi_muon text PRIMARY KEY,
+-- DT24 | Lê Trung Hậu | Một đợt đăng ký trong một học kỳ.
+CREATE TABLE students (
+    ma_sv text PRIMARY KEY,
     ho_ten text NOT NULL CHECK (btrim(ho_ten) <> ''),
-    email text UNIQUE,
-    so_dien_thoai text,
-    ngay_tao timestamptz NOT NULL DEFAULT clock_timestamp(),
-    dang_hoat_dong boolean NOT NULL DEFAULT true
+    hoat_dong boolean NOT NULL DEFAULT true
 );
-
-CREATE TABLE equipment_categories (
-    ma_nhom text PRIMARY KEY,
-    ten_nhom text NOT NULL UNIQUE CHECK (btrim(ten_nhom) <> ''),
-    mo_ta text
+CREATE TABLE subjects (
+    ma_hp text PRIMARY KEY,
+    ten_hp text NOT NULL UNIQUE,
+    so_tin_chi integer NOT NULL CHECK (so_tin_chi BETWEEN 1 AND 6)
 );
-
-CREATE TABLE equipment (
-    ma_thiet_bi text PRIMARY KEY,
-    ma_nhom text NOT NULL REFERENCES equipment_categories(ma_nhom) ON UPDATE CASCADE ON DELETE RESTRICT,
-    ten_thiet_bi text NOT NULL CHECK (btrim(ten_thiet_bi) <> ''),
-    tinh_trang text NOT NULL DEFAULT 'dang_su_dung'
-        CHECK (tinh_trang IN ('dang_su_dung', 'ngung_su_dung', 'bao_tri')),
-    ngay_nhap date NOT NULL DEFAULT CURRENT_DATE,
-    ghi_chu text
+CREATE TABLE course_classes (
+    ma_lop text PRIMARY KEY,
+    ma_hp text NOT NULL REFERENCES subjects,
+    si_so_toi_da integer NOT NULL CHECK (si_so_toi_da > 0),
+    mo_dang_ky boolean NOT NULL DEFAULT true,
+    UNIQUE (ma_lop, ma_hp)
 );
-CREATE INDEX idx_equipment_ma_nhom ON equipment(ma_nhom);
-
-CREATE TABLE loans (
-    ma_phieu bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    ma_nguoi_muon text NOT NULL REFERENCES borrowers(ma_nguoi_muon) ON UPDATE CASCADE ON DELETE RESTRICT,
-    ma_thiet_bi text NOT NULL REFERENCES equipment(ma_thiet_bi) ON UPDATE CASCADE ON DELETE RESTRICT,
-    thoi_diem_muon timestamptz NOT NULL DEFAULT clock_timestamp(),
-    han_tra timestamptz NOT NULL,
-    thoi_diem_tra timestamptz,
+CREATE TABLE registrations (
+    ma_dk bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ma_sv text NOT NULL REFERENCES students,
+    ma_lop text NOT NULL,
+    ma_hp text NOT NULL,
+    dang_ky_luc timestamptz NOT NULL DEFAULT clock_timestamp(),
+    huy_luc timestamptz,
     ghi_chu text,
-    CONSTRAINT ck_loans_han_tra CHECK (han_tra > thoi_diem_muon),
-    CONSTRAINT ck_loans_thoi_diem_tra CHECK (thoi_diem_tra IS NULL OR thoi_diem_tra >= thoi_diem_muon)
+    FOREIGN KEY (ma_lop, ma_hp) REFERENCES course_classes(ma_lop, ma_hp),
+    CHECK (huy_luc IS NULL OR huy_luc >= dang_ky_luc)
 );
--- R1: một thiết bị vật lý chỉ có tối đa một phiếu chưa trả.
-CREATE UNIQUE INDEX uq_loans_thiet_bi_dang_muon ON loans(ma_thiet_bi) WHERE thoi_diem_tra IS NULL;
-CREATE INDEX idx_loans_nguoi_muon ON loans(ma_nguoi_muon);
-CREATE INDEX idx_loans_han_tra_mo ON loans(han_tra) WHERE thoi_diem_tra IS NULL;
-
-CREATE TABLE loan_deletion_log (
+-- Một sinh viên chỉ giữ một lớp của mỗi học phần. Sau hủy được đăng ký lại.
+CREATE UNIQUE INDEX uq_sv_hoc_phan ON registrations(ma_sv, ma_hp) WHERE huy_luc IS NULL;
+CREATE INDEX idx_lop_hieu_luc ON registrations(ma_lop) WHERE huy_luc IS NULL;
+CREATE TABLE registration_deletion_log (
     ma_nhat_ky bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    ma_phieu bigint NOT NULL,
+    ma_dk bigint NOT NULL,
     anh_chup jsonb NOT NULL,
     nguoi_xoa name NOT NULL DEFAULT current_user,
     thoi_diem_xoa timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-CREATE INDEX idx_loan_deletion_log_ma_phieu ON loan_deletion_log(ma_phieu);
 
 CREATE TABLE maintenance_windows (
     ma_cua_so bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

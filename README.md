@@ -1,38 +1,31 @@
-# DT24 · Event trigger kiểm soát thay đổi cấu trúc
+# DT24 · Kiểm soát thay đổi cấu trúc CSDL đăng ký học phần
 
-Đồ án môn **Hệ quản trị cơ sở dữ liệu (31241283)** · PostgreSQL 18 · SQL và PL/pgSQL
+**PostgreSQL 18 · SQL và PL/pgSQL · Hệ quản trị cơ sở dữ liệu**
 
-Phòng thực hành cần biết ai đang giữ máy chiếu, khi nào phải trả và thiết bị nào còn rảnh. Nhóm dùng bài toán mượn–trả để trả lời câu hỏi chính của DT24. **Làm sao biết ai đã thay đổi cấu trúc cơ sở dữ liệu và chặn việc xóa bảng ngoài giờ bảo trì?**
+Nếu sinh viên hủy một học phần, trường cần giữ lại lịch sử. Nếu quản trị viên xóa nhầm cả bảng đăng ký, kết quả của mọi sinh viên có thể bị mất. Dự án minh họa hai cách xử lý bằng trigger trên bảng và event trigger trong CSDL.
 
-> **Trạng thái tích hợp 25/12/2026** — Đã tích hợp mã của 5 thành viên. Bộ kiểm thử gồm 40 ca, bao gồm lập phiếu, gia hạn, trả nhiều thiết bị và bảo vệ phiếu khi cập nhật. Xem [kiểm thử riêng của Tú](lab/tu/README.md).
+## Bắt đầu
 
-## Bắt đầu từ đâu?
+1. [Yêu cầu và thang điểm](Tai_Lieu/YeuCau.md) · [Đề gốc, trang 10](Tai_Lieu/HQTCSDL.pdf#page=10).
+2. [Nghiệp vụ và quy tắc R1–R6](Tai_Lieu/KeHoach.md) · [Phân công](Tai_Lieu/PhanCong.md).
+3. [Dựng CSDL, chạy kiểm thử và phục hồi](src/README.md).
+4. [Kịch bản demo 5 phút](demo/HuongDanDemo.md) · [Mã demo](demo/Demo.sql).
 
-| Bạn muốn biết | Tài liệu cần đọc |
+## Một tình huống xuyên suốt
+
+SV41 chưa có tín chỉ. HP01 là môn Hệ quản trị cơ sở dữ liệu, có hai lớp A và B. Lớp A chỉ còn một chỗ. Khi SV41 đăng ký, sĩ số tăng từ 10 lên 11 và SV42 bị từ chối. SV41 chuyển sang B vẫn giữ 3 tín chỉ. Khi hủy, tổng tín chỉ về 0 nhưng lịch sử vẫn còn.
+
+| Thao tác | Kết quả có thể quan sát |
 | --- | --- |
-| Đề yêu cầu gì, chấm điểm thế nào, nộp những gì? | [Yêu cầu và thang điểm](Tai_Lieu/YeuCau.md) · [PDF gốc, DT24 ở trang 10](Tai_Lieu/HQTCSDL.pdf#page=10) |
-| Các bảng liên kết ra sao và quy tắc R1–R6 có ý nghĩa gì? | [Kế hoạch và ví dụ mượn máy chiếu](Tai_Lieu/KeHoach.md) |
-| Mình làm phần nào, kiểm tra ra sao, gửi cho ai? | [Phân công và ca kiểm thử từng thành viên](Tai_Lieu/PhanCong.md) |
-| Cần cài gì, chạy tệp nào trước, sao lưu và phục hồi thế nào? | [Hướng dẫn kỹ thuật và mẫu bàn giao](src/README.md) |
+| Hủy bằng thủ tục | Cập nhật thời điểm hủy trên đúng lượt đăng ký |
+| Xóa một dòng đã hủy | Trigger lưu nội dung cũ vào `registration_deletion_log` |
+| Thêm cột vào bảng thử | Event trigger lưu lệnh và đối tượng trong `ddl_audit_log` |
+| Xóa bảng thử ngoài giờ | Lỗi P6001, bảng và dữ liệu còn nguyên |
+| Xóa bảng thử trong giờ | Bảng biến mất, nhật ký có pha `sql_drop` và `ddl_command_end` |
 
-## Hai tình huống cả nhóm cần trình diễn
+## Phạm vi
 
-1. **Mượn thiết bị.** Sau khi chạy dữ liệu mẫu, NM01 đang giữ TB01 theo phiếu 196. Thử mượn trùng TB01 phải bị từ chối. Dùng TB08 cho ca mượn hợp lệ. Xem [truy vấn kiểm tra trạng thái](src/README.md).
-2. **Xóa bảng thử.** Dùng cùng tài khoản có quyền xóa và cùng bảng thử có dữ liệu. Ngoài giờ bảo trì, giữ thông báo lỗi và đọc lại dữ liệu để chứng minh bảng còn nguyên. Trong giờ, kiểm tra bảng đã bị xóa và đối chiếu nhật ký. Đây là phần kiểm soát cấu trúc bằng event trigger.
-
-Chỉ thử xóa trên bảng dành cho thực hành. Tú dùng `drop_table_lab` để thử độc lập. Nhóm dùng `equipment_loans` để tích hợp và `equipment_loans_restore` để kiểm tra phục hồi.
-
-## Việc đầu tiên của mỗi người
-
-| Thành viên | Tệp bắt đầu | Kết quả cần gửi trong lần ghép đầu |
-| --- | --- | --- |
-| Hậu | [01_schema](src/01_schema.sql) · [02_data](src/02_data.sql) | Gửi cả nhóm tên cột, kiểu, khóa và dữ liệu gồm một người, một nhóm thiết bị và hai máy |
-| Toàn | [04_procedures](src/04_procedures.sql) | Gửi Uy lệnh lập phiếu, mã phiếu trả về và bằng chứng mượn trùng không tạo thêm phiếu |
-| Trang | [03_queries_views](src/03_queries_views.sql) · [05_functions](src/05_functions.sql) | Gửi Uy truy vấn nối người với máy và kết quả tính số ngày quá hạn |
-| Uy | [06_triggers](src/06_triggers.sql) · [07_tests](src/07_tests.sql) | Gửi Tú một lệnh sửa bảng cùng dòng nhật ký tương ứng, tổng hợp ca thử của nhóm |
-| Tú | [06_triggers](src/06_triggers.sql) · [README kỹ thuật](src/README.md) | Gửi Uy hai kết quả xóa bảng trong và ngoài giờ, ghép các phần của tệp 06 |
-
-Hậu, Toàn, Uy và Tú cùng sửa [06_triggers.sql](src/06_triggers.sql). Mỗi người sửa đúng phần có tên mình, giữ nguyên các phần còn lại. Viết hàm xử lý trước trigger tương ứng.
+Một học kỳ, 50 sinh viên, 20 học phần, 40 lớp và 200 lượt đăng ký giả lập. Có 6 truy vấn, 2 khung nhìn, 3 thủ tục, 3 hàm nghiệp vụ, 3 trigger bảng và 2 event trigger. Bộ thử chung gồm 41 ca. [Bộ thử riêng của Tú](lab/tu/README.md) kiểm tra thêm 6 tình huống về giờ bảo trì.
 
 ## Làm việc chung trên GitHub
 
@@ -79,7 +72,7 @@ Ví dụ Hậu vừa hoàn thành lược đồ và dữ liệu mẫu. Chỉ th�
 git status -sb
 git add src/01_schema.sql src/02_data.sql
 git diff --cached
-git commit -m "Tạo lược đồ và dữ liệu mẫu mượn thiết bị"
+git commit -m "Tạo lược đồ và dữ liệu mẫu đăng ký học phần"
 git push origin hau
 ```
 
@@ -90,11 +83,3 @@ git push origin hau
 3. Tú kiểm tra và ghép vào `main`. Giữ lại nhánh cá nhân sau khi ghép để dùng tiếp. Tú cũng dùng nhánh `tu` cho phần code của mình.
 
 Đặt `-- Tac gia: <họ tên>` ngay trên `CREATE` của mỗi thủ tục, hàm hoặc trigger. Gửi Uy ít nhất một ca hợp lệ và một ca vi phạm cho từng đối tượng. Cập nhật nhật ký nhóm hằng tuần và giữ lịch sử commit để nộp.
-
-## Trước khi tổng duyệt
-
-- [ ] Chạy tuần tự 01–07 trên CSDL trống theo [hướng dẫn kỹ thuật](src/README.md). Kiểm tra đủ 7 bảng theo kế hoạch, ít nhất 20 thiết bị và 200 phiếu.
-- [ ] Kiểm tra 6 truy vấn, 2 khung nhìn, 3 thủ tục, 3 hàm nghiệp vụ, 3 trigger bảng và 2 event trigger.
-- [ ] Đối chiếu nhật ký với ít nhất 10 lệnh DDL thành công và lưu riêng ca xóa bị chặn. Chuẩn bị bảng so sánh hai loại trigger.
-- [ ] Phục hồi bản sao lưu vào CSDL trống, kiểm tra lại dữ liệu và cơ chế chặn xóa.
-- [ ] Đối chiếu [hồ sơ nộp và tiêu chí chấm](Tai_Lieu/YeuCau.md). Tệp `.backup` cần có trong ZIP nộp bài dù được loại khỏi Git.

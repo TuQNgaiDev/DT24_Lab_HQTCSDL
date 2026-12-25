@@ -19,7 +19,7 @@ Theo [trang 10, dòng DT24](HQTCSDL.pdf#page=10), làm thế nào để ghi nh�
 
 | Đề quy định | Nhóm dự kiến thực hiện |
 | --- | --- |
-| Tự chọn nghiệp vụ, tối thiểu 6 bảng | Mượn–trả thiết bị phòng thực hành với 7 bảng |
+| Tự chọn nghiệp vụ, tối thiểu 6 bảng | Đăng ký học phần sinh viên với 7 bảng |
 | Chặn xóa ngoài giờ bảo trì | Dùng `sql_drop` và bảng lưu giờ bảo trì. Khoảng 22 giờ đến trước 23 giờ chỉ là ví dụ |
 | Tối thiểu 10 lệnh DDL và minh chứng chặn xóa | 4 lệnh tạo, 4 lệnh sửa, 2 lệnh xóa thành công trên bảng thử. Thử riêng ca bị chặn và đọc lại dữ liệu |
 | Demo trực tiếp | Dùng psql trên PostgreSQL 18. Đề cho phép demo trực tiếp trên PostgreSQL, không bắt buộc làm website |
@@ -30,14 +30,14 @@ Theo [trang 1–2](HQTCSDL.pdf#page=1), có thể dùng lại đối tượng c�
 
 | Hạng mục | Mức tối thiểu | Đối chiếu với tệp dự kiến |
 | --- | --- | --- |
-| Lược đồ và dữ liệu (CLO1) | ≥ 6 bảng, có khóa chính, khóa ngoại, `NOT NULL`, `CHECK`. Bảng danh mục ≥ 20 dòng, bảng giao dịch ≥ 200 dòng | 01–02. Nhóm dùng 20 thiết bị và 200 phiếu |
+| Lược đồ và dữ liệu (CLO1) | ≥ 6 bảng, có khóa chính, khóa ngoại, `NOT NULL`, `CHECK`. Bảng danh mục ≥ 20 dòng, bảng giao dịch ≥ 200 dòng | 01–02. Nhóm dùng 50 sinh viên, 20 học phần, 40 lớp và 200 lượt đăng ký |
 | Truy vấn (CLO1) | ≥ 6 truy vấn nghiệp vụ, bao phủ `JOIN`, truy vấn lồng, `GROUP BY/HAVING`, phép toán tập hợp và CTE | 03. Ghi câu hỏi nghiệp vụ bên trên từng truy vấn |
 | Khung nhìn (CLO1) | ≥ 2 khung nhìn, trong đó có 1 materialized view | 03. Nhóm chọn 1 view thường và 1 materialized view |
-| Thủ tục (CLO2) | ≥ 3 procedure gọi bằng `CALL`. Có `IN` và `INOUT` hoặc `OUT`, ít nhất 1 tham số mặc định, biến cục bộ, `IF`, vòng lặp, `RAISE EXCEPTION` và khối `EXCEPTION` | 04. Lập phiếu, gia hạn, trả thiết bị |
-| Hàm (CLO3) | ≥ 3 hàm ngoài hàm trigger. Có hàm trả một giá trị và hàm trả bảng bằng `RETURNS TABLE` hoặc `SETOF`. Khai báo đúng `IMMUTABLE`, `STABLE` hoặc `VOLATILE` | 05. Tính ngày trễ, liệt kê phiếu quá hạn, thống kê theo nhóm |
+| Thủ tục (CLO2) | ≥ 3 procedure gọi bằng `CALL`. Có `IN` và `INOUT` hoặc `OUT`, ít nhất 1 tham số mặc định, biến cục bộ, `IF`, vòng lặp, `RAISE EXCEPTION` và khối `EXCEPTION` | 04. Đăng ký, chuyển lớp, hủy đăng ký |
+| Hàm (CLO3) | ≥ 3 hàm ngoài hàm trigger. Có hàm trả một giá trị và hàm trả bảng bằng `RETURNS TABLE` hoặc `SETOF`. Khai báo đúng `IMMUTABLE`, `STABLE` hoặc `VOLATILE` | 05. Tổng tín chỉ, số chỗ trống và thống kê theo học phần |
 | Trigger (CLO4) | ≥ 3 trigger bao phủ `INSERT`, `UPDATE`, `DELETE` và cả `BEFORE`, `AFTER`. Ít nhất 1 trigger dùng `OLD`/`NEW` để chặn vi phạm | 06. Nhóm bố trí 3 trigger bảng và 2 event trigger của DT24 |
 | Kiểm thử (CLO2–4) | Mỗi thủ tục, hàm, trigger có ≥ 2 ca gồm 1 hợp lệ và 1 vi phạm. Ghi câu lệnh, kỳ vọng, kết quả thực tế | 07. Tổng hợp theo từng đối tượng đứng tên |
-| Sao lưu (CLO1) | Tạo tệp sao lưu bằng `pg_dump -Fc` và phục hồi được vào CSDL trống bằng `pg_restore` | README và tệp .backup. Kiểm tra sau phục hồi |
+| Sao lưu (CLO1) | Tạo tệp sao lưu bằng `pg_dump -Fc` và phục hồi được vào CSDL trống bằng `pg_restore` | README và `backup/course_registration.backup`. Kết quả chạy 07 sau phục hồi ghi trong `backup/KetQua_DangKyHocPhan.txt` |
 
 Với phương án nhóm chọn, 3 thủ tục + 3 hàm nghiệp vụ + 3 trigger bảng + 2 event trigger = **11 đối tượng cần theo dõi, ít nhất 22 lượt kiểm thử theo đối tượng**. Đây là cách nhóm tính khối lượng. Một kịch bản có thể kiểm tra nhiều đối tượng nếu ghi rõ kết quả từng phần. Vẫn phải đối chiếu đủ 10 lệnh DDL và ca bị chặn.
 

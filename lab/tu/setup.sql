@@ -10,5 +10,5 @@ END $$;
 -- Dùng đúng lược đồ của Hậu để thử cả nhật ký sql_drop.
 \ir ../../src/01_schema.sql
 CREATE TABLE public.drop_test_table (id integer PRIMARY KEY, ten text NOT NULL);
-INSERT INTO public.drop_test_table VALUES (1, 'Máy chiếu'), (2, 'Loa');
+INSERT INTO public.drop_test_table VALUES (1, 'Hệ quản trị CSDL'), (2, 'Mạng máy tính');
 TABLE public.drop_test_table;

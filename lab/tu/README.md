@@ -8,7 +8,7 @@ Từ thư mục gốc dự án, chạy trên macOS hoặc Linux bằng tài kho�
 
 [run.sh](run.sh) tạo máy chủ tạm chỉ nhận kết nối qua socket trong thư mục riêng, tạo CSDL `drop_table_lab` rồi tự dừng và xóa cụm tạm khi chạy xong. Không cần mật khẩu dịch vụ hiện có. Không chạy riêng các tệp SQL thử trên CSDL đang sử dụng.
 
-1. [setup.sql](setup.sql) nạp [lược đồ chung](../../src/01_schema.sql) và bảng có hai dòng Máy chiếu, Loa.
+1. [setup.sql](setup.sql) nạp [lược đồ chung](../../src/01_schema.sql) và bảng có hai dòng Hệ quản trị CSDL, Mạng máy tính.
 2. Script trích đúng khối `BEGIN TU R6` đến `END TU R6` trong [06_triggers.sql](../../src/06_triggers.sql). Giữ hai dòng đánh dấu này khi ghép bài.
 3. [tests.sql](tests.sql) chạy 6 ca. Lỗi ngoài dự kiến làm script dừng với mã thoát khác 0.
 

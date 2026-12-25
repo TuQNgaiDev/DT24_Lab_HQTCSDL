@@ -1,109 +1,78 @@
--- DT24 | Trigger nghiệp vụ và event trigger
--- Phụ trách tích hợp: Tú. Viết hàm xử lý trước CREATE TRIGGER tương ứng.
--- Đầu vào: Các bảng từ 01_schema.sql. Cài 3 trigger bảng trước 2 event trigger.
--- Mỗi tác giả đặt dòng "-- Tac gia: <họ tên>" ngay trên CREATE của mình.
-
+-- R1. Khóa dòng lớp trước khi đếm để tuần tự hóa việc nhận chỗ ở READ COMMITTED.
 -- Tac gia: Lê Trung Hậu
-CREATE OR REPLACE FUNCTION trg_kiem_tra_cap_thiet_bi_fn()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
+CREATE FUNCTION kiem_tra_lop(p_lop text, p_hp text) RETURNS void
+LANGUAGE plpgsql AS $$
 DECLARE
-    v_tinh_trang equipment.tinh_trang%TYPE;
+    v_lop course_classes%ROWTYPE;
 BEGIN
-    IF NEW.thoi_diem_tra > clock_timestamp() THEN
-        RAISE EXCEPTION 'Thời điểm trả không được nằm trong tương lai'
-            USING ERRCODE = '23514';
-    END IF;
-
-    IF NEW.ma_thiet_bi IS NULL THEN
-        RETURN NEW; -- Để ràng buộc NOT NULL của cột loans.ma_thiet_bi phát lỗi 23502.
-    END IF;
-
-    SELECT e.tinh_trang
-      INTO v_tinh_trang
-      FROM equipment AS e
-     WHERE e.ma_thiet_bi = NEW.ma_thiet_bi
-       FOR SHARE;
-
+    SELECT * INTO v_lop FROM course_classes WHERE ma_lop=p_lop FOR UPDATE;
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Không tìm thấy thiết bị %', NEW.ma_thiet_bi
-            USING ERRCODE = '23503';
+        RAISE EXCEPTION 'Không có lớp %',p_lop USING ERRCODE='23503';
     END IF;
-
-    IF v_tinh_trang <> 'dang_su_dung' THEN
-        RAISE EXCEPTION 'Thiết bị % không được phép cho mượn (tình trạng: %)',
-            NEW.ma_thiet_bi, v_tinh_trang
-            USING ERRCODE = '23514';
+    IF v_lop.ma_hp IS DISTINCT FROM p_hp THEN
+        RAISE EXCEPTION 'Lớp không thuộc học phần %',p_hp USING ERRCODE='23514';
     END IF;
-
-    RETURN NEW;
-END;
-$$;
+    IF NOT v_lop.mo_dang_ky THEN
+        RAISE EXCEPTION 'Lớp % đã đóng đăng ký',p_lop USING ERRCODE='23514';
+    END IF;
+    IF (SELECT count(*) FROM registrations WHERE ma_lop=p_lop AND huy_luc IS NULL)
+        >= v_lop.si_so_toi_da THEN
+        RAISE EXCEPTION 'Lớp % đã đủ sĩ số',p_lop USING ERRCODE='23514';
+    END IF;
+END $$;
 
 -- Tac gia: Lê Trung Hậu
-CREATE OR REPLACE TRIGGER trg_kiem_tra_cap_thiet_bi
-BEFORE INSERT ON loans
-FOR EACH ROW
-EXECUTE FUNCTION trg_kiem_tra_cap_thiet_bi_fn();
-
--- R3: chặn đổi thiết bị trên phiếu hoặc đảo trạng thái phiếu đã trả về đang mượn.
--- Tac gia: Nguyễn Đức Toàn
-CREATE OR REPLACE FUNCTION trg_bao_ve_phieu_muon_fn()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
+CREATE FUNCTION fn_kiem_tra_dang_ky() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF NEW.thoi_diem_tra > clock_timestamp() THEN
-        RAISE EXCEPTION 'Thời điểm trả không được nằm trong tương lai'
-            USING ERRCODE = '23514';
+    IF NEW.huy_luc IS NOT NULL OR NOT EXISTS (
+        SELECT FROM students WHERE ma_sv=NEW.ma_sv AND hoat_dong FOR SHARE
+    ) THEN
+        RAISE EXCEPTION 'Cần sinh viên đang hoạt động và đăng ký chưa hủy' USING ERRCODE='23514';
     END IF;
-
-    IF NEW.ma_thiet_bi IS DISTINCT FROM OLD.ma_thiet_bi THEN
-        RAISE EXCEPTION 'Không được phép đổi thiết bị trên phiếu % (từ % sang %)',
-            OLD.ma_phieu, OLD.ma_thiet_bi, NEW.ma_thiet_bi
-            USING ERRCODE = '23514';
-    END IF;
-
-    IF OLD.thoi_diem_tra IS NOT NULL AND NEW.thoi_diem_tra IS NULL THEN
-        RAISE EXCEPTION 'Không được phép sửa phiếu % đã trả về trạng thái đang mượn',
-            OLD.ma_phieu
-            USING ERRCODE = '23514';
-    END IF;
-
+    PERFORM kiem_tra_lop(NEW.ma_lop,NEW.ma_hp);
     RETURN NEW;
-END;
-$$;
+END $$;
+-- Tac gia: Lê Trung Hậu
+CREATE TRIGGER trg_kiem_tra_dang_ky BEFORE INSERT ON registrations
+FOR EACH ROW EXECUTE FUNCTION fn_kiem_tra_dang_ky();
 
+-- R3. Bảo vệ lịch sử và kiểm tra lại chỗ trống ở lớp đích.
 -- Tac gia: Nguyễn Đức Toàn
-CREATE OR REPLACE TRIGGER trg_bao_ve_phieu_muon
-BEFORE UPDATE ON loans
-FOR EACH ROW
-EXECUTE FUNCTION trg_bao_ve_phieu_muon_fn();
-
--- R4: lỗi từ AFTER DELETE hủy cả câu DELETE, kể cả khi xóa nhiều dòng.
--- Tac gia: Nguyễn Triệu Phúc Uy
-CREATE OR REPLACE FUNCTION trg_nhat_ky_xoa_phieu_fn()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
+CREATE FUNCTION fn_bao_ve_dang_ky() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF OLD.thoi_diem_tra IS NULL THEN
-        RAISE EXCEPTION 'Không thể xóa phiếu % còn đang mượn', OLD.ma_phieu
-            USING ERRCODE = '23514';
+    IF OLD.huy_luc IS NOT NULL OR
+       (NEW.ma_sv,NEW.ma_hp,NEW.dang_ky_luc) IS DISTINCT FROM (OLD.ma_sv,OLD.ma_hp,OLD.dang_ky_luc) THEN
+        RAISE EXCEPTION 'Không được sửa đăng ký đã hủy hoặc đổi sinh viên, học phần, thời điểm'
+            USING ERRCODE='23514';
     END IF;
+    IF NEW.huy_luc > clock_timestamp() THEN
+        RAISE EXCEPTION 'Không được hủy trong tương lai' USING ERRCODE='23514';
+    END IF;
+    IF NEW.ma_lop IS DISTINCT FROM OLD.ma_lop THEN
+        IF NEW.huy_luc IS NOT NULL THEN
+            RAISE EXCEPTION 'Không chuyển lớp đồng thời với hủy' USING ERRCODE='23514';
+        END IF;
+        PERFORM kiem_tra_lop(NEW.ma_lop,OLD.ma_hp);
+    END IF;
+    RETURN NEW;
+END $$;
+-- Tac gia: Nguyễn Đức Toàn
+CREATE TRIGGER trg_bao_ve_dang_ky BEFORE UPDATE ON registrations
+FOR EACH ROW EXECUTE FUNCTION fn_bao_ve_dang_ky();
 
-    INSERT INTO public.loan_deletion_log (ma_phieu, anh_chup)
-    VALUES (OLD.ma_phieu, to_jsonb(OLD));
-    RETURN OLD;
-END;
-$$;
-
+-- R4. Chỉ được xóa vật lý bản ghi đã hủy.
 -- Tac gia: Nguyễn Triệu Phúc Uy
-CREATE TRIGGER trg_nhat_ky_xoa_phieu
-AFTER DELETE ON loans
-FOR EACH ROW
-EXECUTE FUNCTION trg_nhat_ky_xoa_phieu_fn();
+CREATE FUNCTION fn_nhat_ky_xoa_dang_ky() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF OLD.huy_luc IS NULL THEN
+        RAISE EXCEPTION 'Đăng ký % còn hiệu lực',OLD.ma_dk USING ERRCODE='23514';
+    END IF;
+    INSERT INTO registration_deletion_log(ma_dk,anh_chup) VALUES(OLD.ma_dk,to_jsonb(OLD));
+    RETURN OLD;
+END $$;
+-- Tac gia: Nguyễn Triệu Phúc Uy
+CREATE TRIGGER trg_nhat_ky_xoa_dang_ky AFTER DELETE ON registrations
+FOR EACH ROW EXECUTE FUNCTION fn_nhat_ky_xoa_dang_ky();
 
 -- R5: người thực hiện, thời điểm và mã giao dịch lấy theo DEFAULT của 01.
 -- Tac gia: Nguyễn Triệu Phúc Uy
@@ -167,6 +136,3 @@ CREATE EVENT TRIGGER evt_chan_drop_table
     ON sql_drop WHEN TAG IN ('DROP TABLE')
     EXECUTE FUNCTION public.fn_chan_drop_table();
 -- END TU R6
-
--- Bàn giao: 3 trigger bảng, 2 event trigger, các hàm xử lý tương ứng
--- và ít nhất một ca hợp lệ cùng một ca vi phạm cho từng trigger.
