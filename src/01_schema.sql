@@ -1,24 +1,25 @@
 -- DT24 | Lê Trung Hậu | Một đợt đăng ký trong một học kỳ.
 CREATE TABLE students (
-    ma_sv text PRIMARY KEY,
+    ma_sv text PRIMARY KEY CHECK (btrim(ma_sv) <> ''),
     ho_ten text NOT NULL CHECK (btrim(ho_ten) <> ''),
     hoat_dong boolean NOT NULL DEFAULT true
 );
 CREATE TABLE subjects (
-    ma_hp text PRIMARY KEY,
-    ten_hp text NOT NULL UNIQUE,
+    ma_hp text PRIMARY KEY CHECK (btrim(ma_hp) <> ''),
+    ten_hp text NOT NULL UNIQUE CHECK (btrim(ten_hp) <> ''),
     so_tin_chi integer NOT NULL CHECK (so_tin_chi BETWEEN 1 AND 6)
 );
 CREATE TABLE course_classes (
-    ma_lop text PRIMARY KEY,
-    ma_hp text NOT NULL REFERENCES subjects,
+    ma_lop text PRIMARY KEY CHECK (btrim(ma_lop) <> ''),
+    ma_hp text NOT NULL REFERENCES subjects(ma_hp),
     si_so_toi_da integer NOT NULL CHECK (si_so_toi_da > 0),
     mo_dang_ky boolean NOT NULL DEFAULT true,
     UNIQUE (ma_lop, ma_hp)
 );
+CREATE INDEX idx_course_classes_ma_hp ON course_classes(ma_hp);
 CREATE TABLE registrations (
     ma_dk bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    ma_sv text NOT NULL REFERENCES students,
+    ma_sv text NOT NULL REFERENCES students(ma_sv),
     ma_lop text NOT NULL,
     ma_hp text NOT NULL,
     dang_ky_luc timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -37,6 +38,7 @@ CREATE TABLE registration_deletion_log (
     nguoi_xoa name NOT NULL DEFAULT current_user,
     thoi_diem_xoa timestamptz NOT NULL DEFAULT clock_timestamp()
 );
+CREATE INDEX idx_registration_deletion_log_ma_dk ON registration_deletion_log(ma_dk);
 
 CREATE TABLE maintenance_windows (
     ma_cua_so bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
